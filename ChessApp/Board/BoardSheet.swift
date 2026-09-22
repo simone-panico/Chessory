@@ -22,14 +22,22 @@ struct BoardSheet: View {
                     row("Bluetooth", session.info?.bleVersion)
                     row("Stored games", session.info.map { String($0.storedGames) })
                 }
-
-                Section {
-                    Button("Disconnect", role: .destructive) {
-                        session.disconnect()
-                    }
-                }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                Button(role: .destructive) {
+                    session.disconnect()
+                } label: {
+                    Text("Disconnect")
+                        .font(.body.weight(.semibold))
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 14)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.red)
+                .glassEffect(.regular.tint(.red.opacity(0.3)).interactive())
+                .padding()
+            }
         }
         .presentationDetents([.medium, .large])
         .task {
