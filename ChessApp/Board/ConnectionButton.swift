@@ -9,7 +9,7 @@ struct ConnectionButton: View {
             ProgressView()
         } else if session.isConnected {
             Button(action: onOpenBoard) {
-                BatteryLabel(level: session.battery)
+                BatteryRing(level: session.battery)
             }
         } else {
             Button("Connect") {

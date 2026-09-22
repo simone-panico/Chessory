@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/simone-panico/ChessnutKit",
       "state" : {
-        "revision" : "11058c1e43f1c561133fbfab0f102e0aadf8379f",
-        "version" : "1.0.1"
+        "revision" : "565b81e6a92c2a3165f30c374b82edd3aab80d88",
+        "version" : "1.1.0"
       }
     }
   ],

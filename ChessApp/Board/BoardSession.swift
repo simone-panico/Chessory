@@ -14,19 +14,11 @@ final class BoardSession {
     private var state = State.disconnected
     private(set) var errorMessage: String?
 
+    private(set) var info: BoardInfo?
     private(set) var battery: Int?
 
     var isConnected: Bool { state == .connected }
     var isBusy: Bool { state == .connecting || state == .disconnecting }
-
-    var status: String {
-        switch state {
-        case .disconnected: "Not connected"
-        case .connecting: "Searching for your board…"
-        case .connected: "Connected"
-        case .disconnecting: "Disconnecting…"
-        }
-    }
 
     func connect() {
         guard state == .disconnected else { return }
@@ -62,6 +54,7 @@ final class BoardSession {
             try Task.checkCancellation()
             state = .connected
             await readBattery()
+            await readInfo()
 
             for await _ in board.positions {}
             if !Task.isCancelled {
@@ -77,7 +70,21 @@ final class BoardSession {
         await board.disconnect()
         self.board = nil
         battery = nil
+        info = nil
         connectionTask = nil
         state = .disconnected
+    }
+
+    private func readInfo() async {
+        guard let board, isConnected else { return }
+        do {
+            info = BoardInfo(
+                mcuVersion: try await board.version(.mcu),
+                bleVersion: try await board.version(.ble),
+                storedGames: try await board.storedGameCount()
+            )
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }
