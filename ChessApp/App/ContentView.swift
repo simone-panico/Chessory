@@ -53,16 +53,14 @@ struct ContentView: View {
         }
         .task(id: mismatch) {
             guard let mismatch else {
-                if isOutOfSync {
-                    isOutOfSync = false
-                    await session.highlight(.none)
-                }
+                isOutOfSync = false
+                await session.highlight(.none)
                 return
             }
-            try? await Task.sleep(for: .seconds(2))
+            await session.highlight(LEDMask(mismatch.lifted + mismatch.placed))
+            try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             isOutOfSync = true
-            await session.highlight(LEDMask(mismatch.lifted + mismatch.placed))
         }
     }
 }
