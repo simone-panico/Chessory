@@ -34,6 +34,13 @@ struct PGNTests {
         #expect(game.pgn(tags: PGNTags()).hasSuffix("1... e5 2. Nf3 *\n"))
     }
 
+    @Test func writesSetupTagsForCustomStart() {
+        let start = GameState.initial.playing("e2e4")
+        let pgn = Game(start: start).pgn(tags: PGNTags())
+        #expect(pgn.contains("[Result \"*\"]\n[SetUp \"1\"]\n[FEN \"\(start.fen)\"]\n\n"))
+        #expect(!Game().pgn(tags: PGNTags()).contains("SetUp"))
+    }
+
     @Test func escapesTagValues() {
         let pgn = Game().pgn(tags: PGNTags(white: "Quote \" Backslash \\"))
         #expect(pgn.contains("[White \"Quote \\\" Backslash \\\\\"]"))

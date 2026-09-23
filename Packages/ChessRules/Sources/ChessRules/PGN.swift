@@ -27,6 +27,7 @@ public struct PGNTags: Equatable, Sendable {
 
 extension Game {
     public func pgn(tags: PGNTags) -> String {
+        let setup = start == .initial ? [] : [("SetUp", "1"), ("FEN", start.fen)]
         let roster = [
             ("Event", tags.event),
             ("Site", tags.site),
@@ -35,7 +36,7 @@ extension Game {
             ("White", tags.white),
             ("Black", tags.black),
             ("Result", result.rawValue),
-        ]
+        ] + setup
         let header = roster.map { "[\($0.0) \"\(Self.escaped($0.1))\"]" }.joined(separator: "\n")
         return header + "\n\n" + Self.wrapped(movetextTokens, width: 80) + "\n"
     }
