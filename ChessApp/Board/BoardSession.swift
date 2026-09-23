@@ -15,6 +15,7 @@ final class BoardSession {
     private(set) var errorMessage: String?
 
     private(set) var info: BoardInfo?
+    private(set) var position: Position?
     private(set) var battery: Int?
 
     var isConnected: Bool { state == .connected }
@@ -34,6 +35,11 @@ final class BoardSession {
         guard state == .connected || state == .connecting else { return }
         state = .disconnecting
         connectionTask?.cancel()
+    }
+
+    func highlight(_ squares: LEDMask) async {
+        guard let board, isConnected else { return }
+        try? await board.setLEDs(squares)
     }
 
     func readBattery() async {
@@ -56,7 +62,9 @@ final class BoardSession {
             await readBattery()
             await readInfo()
 
-            for await _ in board.positions {}
+            for await position in board.positions {
+                self.position = position
+            }
             if !Task.isCancelled {
                 errorMessage = BoardError.disconnected.localizedDescription
             }
@@ -71,6 +79,7 @@ final class BoardSession {
         self.board = nil
         battery = nil
         info = nil
+        position = nil
         connectionTask = nil
         state = .disconnected
     }

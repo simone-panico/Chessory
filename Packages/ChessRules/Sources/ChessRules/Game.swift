@@ -1,0 +1,60 @@
+import ChessnutProtocol
+
+public struct Game: Equatable, Sendable {
+    public struct Ply: Equatable, Sendable {
+        public let move: Move
+        public let san: String
+        public let state: GameState
+    }
+
+    public let start: GameState
+    public private(set) var plies: [Ply]
+
+    public init(start: GameState = .initial) {
+        self.start = start
+        plies = []
+    }
+
+    public var state: GameState {
+        plies.last?.state ?? start
+    }
+
+    public var sanMoves: [String] {
+        plies.map(\.san)
+    }
+
+    public var result: GameResult {
+        state.result
+    }
+
+    public mutating func observe(_ position: Position) {
+        let history = [start] + plies.map(\.state)
+        for index in history.indices.reversed() {
+            let state = history[index]
+            if position == state.position {
+                plies.removeSubrange(index...)
+                return
+            }
+            let changes = position.changes(from: state.position)
+            guard changes.lifted.count <= 2, changes.placed.count <= 2 else { continue }
+            if let move = state.legalMoves.first(where: { state.applying($0).position == position }) {
+                plies.removeSubrange(index...)
+                play(move)
+                return
+            }
+        }
+    }
+
+    public mutating func play(_ move: Move) {
+        let current = state
+        plies.append(Ply(move: move, san: current.san(for: move), state: current.applying(move)))
+    }
+
+    public mutating func takeBack() {
+        _ = plies.popLast()
+    }
+
+    public mutating func reset() {
+        plies.removeAll()
+    }
+}

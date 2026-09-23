@@ -1,20 +1,34 @@
+import ChessRules
+import ChessnutKit
 import SwiftUI
 
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
+    @Environment(GameRecorder.self) private var recorder
     @State private var isShowingBoardSheet = false
+    @State private var isOutOfSync = false
+
+    private var mismatch: Position.Changes? {
+        guard let position = session.position, position != recorder.game.state.position else { return nil }
+        return position.changes(from: recorder.game.state.position)
+    }
 
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: 0) {
                 if let errorMessage = session.errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
                         .padding()
-                } else {
-                    Color.clear
                 }
+                if isOutOfSync {
+                    Label("Board differs from the recorded position", systemImage: "exclamationmark.triangle")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.orange)
+                        .padding(.vertical, 8)
+                }
+                GameView()
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -32,10 +46,27 @@ struct ContentView: View {
                 }
             }
         }
+        .onChange(of: session.position) { _, position in
+            if let position {
+                recorder.observe(position)
+            }
+        }
+        .task(id: mismatch) {
+            guard let mismatch else {
+                isOutOfSync = false
+                await session.highlight(.none)
+                return
+            }
+            await session.highlight(LEDMask(mismatch.lifted + mismatch.placed))
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            isOutOfSync = true
+        }
     }
 }
 
 #Preview {
     ContentView()
         .environment(BoardSession())
+        .environment(GameRecorder())
 }

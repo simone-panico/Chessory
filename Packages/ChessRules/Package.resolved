@@ -1,0 +1,15 @@
+{
+  "originHash" : "b41c2626b3d41ec6c20e402a3daf505430d500ada6b56642bde5093ad497ac20",
+  "pins" : [
+    {
+      "identity" : "chessnutkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/simone-panico/ChessnutKit",
+      "state" : {
+        "revision" : "565b81e6a92c2a3165f30c374b82edd3aab80d88",
+        "version" : "1.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
