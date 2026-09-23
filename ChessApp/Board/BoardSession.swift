@@ -15,8 +15,8 @@ final class BoardSession {
     private(set) var errorMessage: String?
 
     private(set) var info: BoardInfo?
-    private(set) var battery: Int?
     private(set) var position: Position?
+    private(set) var battery: Int?
 
     var isConnected: Bool { state == .connected }
     var isBusy: Bool { state == .connecting || state == .disconnecting }

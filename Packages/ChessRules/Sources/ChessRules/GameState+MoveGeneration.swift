@@ -2,24 +2,28 @@ import ChessnutProtocol
 
 extension GameState {
     public var legalMoves: [Move] {
-        pseudoLegalMoves.filter { move in
-            let next = applying(move)
-            return !next.position.isAttacked(next.position.king(of: sideToMove), by: next.sideToMove)
-        }
+        pseudoLegalMoves.filter(isLegal)
     }
 
     var pseudoLegalMoves: [Move] {
-        Square.allCases.flatMap { square -> [Move] in
-            guard let piece = position[square], piece.color == sideToMove else { return [] }
-            switch piece.kind {
-            case .pawn: return pawnMoves(from: square)
-            case .knight: return stepMoves(from: square, offsets: Offsets.knight)
-            case .bishop: return slidingMoves(from: square, directions: Offsets.diagonal)
-            case .rook: return slidingMoves(from: square, directions: Offsets.orthogonal)
-            case .queen: return slidingMoves(from: square, directions: Offsets.king)
-            case .king: return stepMoves(from: square, offsets: Offsets.king) + castlingMoves(from: square)
-            }
+        Square.allCases.flatMap(moves(from:))
+    }
+
+    func moves(from square: Square) -> [Move] {
+        guard let piece = position[square], piece.color == sideToMove else { return [] }
+        switch piece.kind {
+        case .pawn: return pawnMoves(from: square)
+        case .knight: return stepMoves(from: square, offsets: Offsets.knight)
+        case .bishop: return slidingMoves(from: square, directions: Offsets.diagonal)
+        case .rook: return slidingMoves(from: square, directions: Offsets.orthogonal)
+        case .queen: return slidingMoves(from: square, directions: Offsets.king)
+        case .king: return stepMoves(from: square, offsets: Offsets.king) + castlingMoves(from: square)
         }
+    }
+
+    func isLegal(_ move: Move) -> Bool {
+        let next = applying(move)
+        return !next.position.isAttacked(next.position.king(of: sideToMove), by: next.sideToMove)
     }
 
     private func pawnMoves(from square: Square) -> [Move] {

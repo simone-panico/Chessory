@@ -32,7 +32,10 @@ extension GameState {
     }
 
     private func disambiguation(for move: Move, piece: Piece) -> String {
-        let rivals = legalMoves.filter { $0.to == move.to && $0.from != move.from && position[$0.from] == piece }
+        let rivals = Square.allCases
+            .filter { $0 != move.from && position[$0] == piece }
+            .flatMap(moves(from:))
+            .filter { $0.to == move.to && isLegal($0) }
         if rivals.isEmpty {
             return ""
         }
