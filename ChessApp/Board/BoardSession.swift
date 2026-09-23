@@ -37,6 +37,11 @@ final class BoardSession {
         connectionTask?.cancel()
     }
 
+    func highlight(_ squares: LEDMask) async {
+        guard let board, isConnected else { return }
+        try? await board.setLEDs(squares)
+    }
+
     func readBattery() async {
         guard let board, isConnected else { return }
         do {
