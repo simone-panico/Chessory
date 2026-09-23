@@ -42,11 +42,45 @@ struct GameTests {
         #expect(game.sanMoves == ["e4"])
     }
 
+    @Test func replacesLastMoveWhenPieceMovesOn() {
+        var game = Game()
+        game.observe("e2e4", "e7e5", "g1f3")
+        game.observe(GameState.initial.playing("e2e4", "e7e5", "g1h3").position)
+        #expect(game.sanMoves == ["e4", "e5", "Nh3"])
+    }
+
+    @Test func replacesLastMoveWithAnotherPiece() {
+        var game = Game()
+        game.observe("e2e4", "e7e5", "g1f3")
+        game.observe(GameState.initial.playing("e2e4", "e7e5", "f1c4").position)
+        #expect(game.sanMoves == ["e4", "e5", "Bc4"])
+    }
+
+    @Test func takesBackSeveralMovesAtOnce() {
+        var game = Game()
+        game.observe("e2e4", "e7e5", "g1f3", "g8f6")
+        game.observe(GameState.initial.playing("e2e4").position)
+        #expect(game.sanMoves == ["e4"])
+    }
+
     @Test func resetsOnStartPosition() {
         var game = Game()
         game.observe("e2e4", "e7e5")
         game.observe(.standard)
         #expect(game.sanMoves.isEmpty)
+    }
+
+    @Test func recordsRepetitionAsMoves() {
+        var game = Game()
+        game.observe("g1f3", "g8f6", "f3g1", "f6g8")
+        #expect(game.sanMoves == ["Nf3", "Nf6", "Ng1", "Ng8"])
+    }
+
+    @Test func takesBackToMostRecentOccurrence() {
+        var game = Game()
+        game.observe("g1f3", "g8f6", "f3g1", "f6g8", "e2e4", "e7e5")
+        game.observe(.standard)
+        #expect(game.sanMoves == ["Nf3", "Nf6", "Ng1", "Ng8"])
     }
 
     @Test func reportsCheckmate() {

@@ -28,20 +28,21 @@ public struct Game: Equatable, Sendable {
     }
 
     public mutating func observe(_ position: Position) {
-        let current = state
-        if position == current.position {
-            return
+        let history = [start] + plies.map(\.state)
+        for index in history.indices.reversed() {
+            let state = history[index]
+            if position == state.position {
+                plies.removeSubrange(index...)
+                return
+            }
+            let changes = position.changes(from: state.position)
+            guard changes.lifted.count <= 2, changes.placed.count <= 2 else { continue }
+            if let move = state.legalMoves.first(where: { state.applying($0).position == position }) {
+                plies.removeSubrange(index...)
+                play(move)
+                return
+            }
         }
-        if position == start.position, !plies.isEmpty {
-            reset()
-            return
-        }
-        if let previous = previousState, position == previous.position {
-            takeBack()
-            return
-        }
-        guard let move = current.legalMoves.first(where: { current.applying($0).position == position }) else { return }
-        play(move)
     }
 
     public mutating func play(_ move: Move) {
@@ -55,10 +56,5 @@ public struct Game: Equatable, Sendable {
 
     public mutating func reset() {
         plies.removeAll()
-    }
-
-    private var previousState: GameState? {
-        guard !plies.isEmpty else { return nil }
-        return plies.dropLast().last?.state ?? start
     }
 }
