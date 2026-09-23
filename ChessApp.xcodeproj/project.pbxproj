@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		235256DD3061B4F10040B94E /* ChessnutKit in Frameworks */ = {isa = PBXBuildFile; productRef = 235256DC3061B4F10040B94E /* ChessnutKit */; };
 		235256DF3061B4F10040B94E /* ChessnutProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = 235256DE3061B4F10040B94E /* ChessnutProtocol */; };
+		C0DE0000000000000000A001 /* ChessRules in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE0000000000000000A003 /* ChessRules */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 			files = (
 				235256DD3061B4F10040B94E /* ChessnutKit in Frameworks */,
 				235256DF3061B4F10040B94E /* ChessnutProtocol in Frameworks */,
+				C0DE0000000000000000A001 /* ChessRules in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -70,6 +72,7 @@
 			packageProductDependencies = (
 				235256DC3061B4F10040B94E /* ChessnutKit */,
 				235256DE3061B4F10040B94E /* ChessnutProtocol */,
+				C0DE0000000000000000A003 /* ChessRules */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* ChessApp.app */;
@@ -101,6 +104,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				235256DB3061B4F10040B94E /* XCRemoteSwiftPackageReference "ChessnutKit" */,
+				C0DE0000000000000000A002 /* XCLocalSwiftPackageReference "Packages/ChessRules" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -384,6 +388,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		C0DE0000000000000000A002 /* XCLocalSwiftPackageReference "Packages/ChessRules" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ChessRules;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		235256DB3061B4F10040B94E /* XCRemoteSwiftPackageReference "ChessnutKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -405,6 +416,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 235256DB3061B4F10040B94E /* XCRemoteSwiftPackageReference "ChessnutKit" */;
 			productName = ChessnutProtocol;
+		};
+		C0DE0000000000000000A003 /* ChessRules */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChessRules;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

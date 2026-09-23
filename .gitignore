@@ -1,3 +1,5 @@
 .xcodebuildmcp
 Artifacts/
 xcuserdata/
+Packages/ChessRules/.build/
+Packages/ChessRules/.swiftpm/

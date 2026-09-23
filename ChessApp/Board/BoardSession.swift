@@ -16,6 +16,7 @@ final class BoardSession {
 
     private(set) var info: BoardInfo?
     private(set) var battery: Int?
+    private(set) var position: Position?
 
     var isConnected: Bool { state == .connected }
     var isBusy: Bool { state == .connecting || state == .disconnecting }
@@ -56,7 +57,9 @@ final class BoardSession {
             await readBattery()
             await readInfo()
 
-            for await _ in board.positions {}
+            for await position in board.positions {
+                self.position = position
+            }
             if !Task.isCancelled {
                 errorMessage = BoardError.disconnected.localizedDescription
             }
@@ -71,6 +74,7 @@ final class BoardSession {
         self.board = nil
         battery = nil
         info = nil
+        position = nil
         connectionTask = nil
         state = .disconnected
     }
