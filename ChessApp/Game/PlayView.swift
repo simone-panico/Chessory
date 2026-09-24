@@ -111,21 +111,27 @@ struct PlayView: View {
     }
 
     private var startScreen: some View {
-        ContentUnavailableView {
-            Label("Ready to play", systemImage: "checkerboard.rectangle")
-        } description: {
-            Text("Moves from the board are recorded while the clock runs.")
-        } actions: {
-            Button(recorder.clock.timeControl.label, systemImage: "timer") {
+        VStack(spacing: 16) {
+            Button {
                 isShowingTimeControl = true
+            } label: {
+                Label(recorder.clock.timeControl.label, systemImage: "timer")
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            Button("New Game", systemImage: "play.fill") {
+            .buttonStyle(.glass)
+            Button {
                 recorder.reset()
                 isShowingClock = true
+            } label: {
+                Label("New Game", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
         }
+        .font(.title3.weight(.semibold))
+        .controlSize(.extraLarge)
+        .padding(.horizontal, 32)
+        .frame(maxHeight: .infinity)
     }
 }
 
