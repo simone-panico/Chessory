@@ -36,11 +36,6 @@ struct FullScreenClockView: View {
         .sensoryFeedback(.error, trigger: clock.flagged) { _, flagged in
             flagged != nil
         }
-        .onChange(of: clock.phase) { _, phase in
-            if case .running = phase {
-                ClockSound.click()
-            }
-        }
     }
 
     private func half(_ side: PieceColor) -> some View {

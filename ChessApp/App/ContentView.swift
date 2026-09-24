@@ -1,8 +1,10 @@
+import ChessRules
 import SwiftUI
 
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @State private var sounds = ClockSoundPlayer()
 
     var body: some View {
         TabView {
@@ -18,11 +20,21 @@ struct ContentView: View {
                 recorder.observe(position)
             }
         }
-        .onChange(of: recorder.clock.flagged) { _, flagged in
-            if flagged != nil {
+        .onChange(of: recorder.clock.phase) { old, new in
+            switch (old, new) {
+            case (.paused, .running):
+                break
+            case (_, .running(let side)):
+                sounds.play(.switching(side.opponent))
+            case (_, .paused):
+                sounds.play(.pause)
+            case (_, .flagged):
+                sounds.play(.timeEnded)
                 Task {
                     await session.beep()
                 }
+            default:
+                break
             }
         }
         .onChange(of: recorder.clock.isRunning, initial: true) { _, isRunning in
