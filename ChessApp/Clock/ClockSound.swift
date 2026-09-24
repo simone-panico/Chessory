@@ -1,5 +1,6 @@
-import AVFoundation
+import AudioToolbox
 import ChessnutProtocol
+import Foundation
 
 enum ClockSound: CaseIterable {
     case whiteSwitch
@@ -13,8 +14,8 @@ enum ClockSound: CaseIterable {
 
     var fileName: String {
         switch self {
-        case .whiteSwitch: "switch1.mp3"
-        case .blackSwitch: "switch2.mp3"
+        case .whiteSwitch: "switch1.caf"
+        case .blackSwitch: "switch2.caf"
         case .pause: "pause.wav"
         case .timeEnded: "timeEnded.wav"
         }
@@ -23,21 +24,19 @@ enum ClockSound: CaseIterable {
 
 @MainActor
 final class ClockSoundPlayer {
-    private let players: [ClockSound: AVAudioPlayer]
+    private let sounds: [ClockSound: SystemSoundID]
 
     init() {
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        players = Dictionary(uniqueKeysWithValues: ClockSound.allCases.compactMap { sound in
-            guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil),
-                  let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
-            player.prepareToPlay()
-            return (sound, player)
+        sounds = Dictionary(uniqueKeysWithValues: ClockSound.allCases.compactMap { sound in
+            guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else { return nil }
+            var id: SystemSoundID = 0
+            guard AudioServicesCreateSystemSoundID(url as CFURL, &id) == noErr else { return nil }
+            return (sound, id)
         })
     }
 
     func play(_ sound: ClockSound) {
-        guard let player = players[sound] else { return }
-        player.currentTime = 0
-        player.play()
+        guard let id = sounds[sound] else { return }
+        AudioServicesPlaySystemSound(id)
     }
 }
