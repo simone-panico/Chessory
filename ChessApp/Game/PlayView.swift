@@ -1,0 +1,136 @@
+import ChessRules
+import ChessnutKit
+import SwiftUI
+
+struct PlayView: View {
+    @Environment(BoardSession.self) private var session
+    @Environment(GameRecorder.self) private var recorder
+    @State private var isShowingBoardSheet = false
+    @State private var isShowingTimeControl = false
+    @State private var isShowingClock = false
+    @State private var isConfirmingEnd = false
+    @State private var isOutOfSync = false
+
+    private var mismatch: Position.Changes? {
+        guard let position = session.position, position != recorder.game.state.position else { return nil }
+        return position.changes(from: recorder.game.state.position)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if let errorMessage = session.errorMessage {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                }
+                if isOutOfSync {
+                    Label("Board differs from the recorded position", systemImage: "exclamationmark.triangle")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.orange)
+                        .padding(.vertical, 8)
+                }
+                if recorder.isEmpty {
+                    startScreen
+                } else if recorder.sanMoves.isEmpty {
+                    ContentUnavailableView(
+                        "No moves yet",
+                        systemImage: "checkerboard.rectangle",
+                        description: Text("Moves played on the board appear here.")
+                    )
+                } else {
+                    MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                }
+            }
+            .navigationTitle(recorder.isEmpty ? "Chess" : recorder.clock.timeControl.label)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !recorder.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Menu("More", systemImage: "ellipsis") {
+                            ShareLink("Share PGN", item: recorder.pgn)
+                            Button("End game", systemImage: "flag.checkered", role: .destructive) {
+                                isConfirmingEnd = true
+                            }
+                        }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ConnectionButton {
+                        isShowingBoardSheet = true
+                    }
+                }
+                #if targetEnvironment(simulator)
+                ToolbarItem(placement: .topBarTrailing) {
+                    SimulatorMenu()
+                }
+                #endif
+                if !recorder.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Clock", systemImage: "timer") {
+                            isShowingClock = true
+                        }
+                        .buttonStyle(.glassProminent)
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingBoardSheet) {
+                BoardSheet()
+            }
+            .sheet(isPresented: $isShowingTimeControl) {
+                TimeControlPicker()
+            }
+            .fullScreenCover(isPresented: $isShowingClock) {
+                FullScreenClockView()
+            }
+            .confirmationDialog("End this game?", isPresented: $isConfirmingEnd, titleVisibility: .visible) {
+                Button("End game", role: .destructive) {
+                    recorder.reset()
+                }
+            } message: {
+                Text("The moves and clock times are discarded.")
+            }
+            .onChange(of: session.isConnected) { _, isConnected in
+                if !isConnected {
+                    isShowingBoardSheet = false
+                }
+            }
+        }
+        .task(id: mismatch) {
+            guard let mismatch else {
+                isOutOfSync = false
+                await session.highlight(.none)
+                return
+            }
+            await session.highlight(LEDMask(mismatch.lifted + mismatch.placed))
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            isOutOfSync = true
+        }
+    }
+
+    private var startScreen: some View {
+        ContentUnavailableView {
+            Label("Ready to play", systemImage: "checkerboard.rectangle")
+        } description: {
+            Text("Moves from the board are recorded while the clock runs.")
+        } actions: {
+            Button(recorder.clock.timeControl.label, systemImage: "timer") {
+                isShowingTimeControl = true
+            }
+            .buttonStyle(.bordered)
+            Button("New Game", systemImage: "play.fill") {
+                recorder.reset()
+                isShowingClock = true
+            }
+            .buttonStyle(.glassProminent)
+        }
+    }
+}
+
+#Preview {
+    PlayView()
+        .environment(BoardSession())
+        .environment(GameRecorder())
+}

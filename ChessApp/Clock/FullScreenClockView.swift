@@ -1,3 +1,4 @@
+import ChessRules
 import ChessnutProtocol
 import SwiftUI
 
@@ -21,9 +22,6 @@ struct FullScreenClockView: View {
                     dismiss()
                 }
                 ClockPlayButton()
-                Button("New game", systemImage: "arrow.counterclockwise") {
-                    recorder.reset()
-                }
             }
             .labelStyle(.iconOnly)
             .font(.title2)
@@ -34,13 +32,34 @@ struct FullScreenClockView: View {
         .ignoresSafeArea()
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .sensoryFeedback(.impact, trigger: clock.phase)
+        .sensoryFeedback(.error, trigger: clock.flagged) { _, flagged in
+            flagged != nil
+        }
+        .onChange(of: clock.phase) { _, phase in
+            if case .running = phase {
+                ClockSound.click()
+            }
+        }
     }
 
     private func half(_ side: PieceColor) -> some View {
-        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, digitSize: 120)
+        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption)
             .onTapGesture {
                 clock.tap(side)
             }
+    }
+
+    private var caption: String? {
+        if let loser = clock.flagged {
+            return "\(loser.opponent.name) wins on time"
+        }
+        switch recorder.game.result {
+        case .whiteWins: return "Checkmate, White wins"
+        case .blackWins: return "Checkmate, Black wins"
+        case .draw: return "Draw"
+        case .ongoing: return clock.phase == .idle ? "Tap to start" : nil
+        }
     }
 }
 
