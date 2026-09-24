@@ -88,4 +88,10 @@ struct GameTests {
         game.observe("e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7")
         #expect(game.result == .whiteWins)
     }
+
+    @Test func reportsPlayedMove() {
+        var game = Game()
+        #expect(game.observe(GameState.initial.playing("e2e4").position) == Move(uci: "e2e4"))
+        #expect(game.observe(.standard) == nil)
+    }
 }

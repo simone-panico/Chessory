@@ -28,6 +28,7 @@ struct ContentView: View {
                         .foregroundStyle(.orange)
                         .padding(.vertical, 8)
                 }
+                ClockView()
                 GameView()
             }
             .toolbar {
@@ -36,6 +37,11 @@ struct ContentView: View {
                         isShowingBoardSheet = true
                     }
                 }
+                #if targetEnvironment(simulator)
+                ToolbarItem(placement: .topBarTrailing) {
+                    SimulatorMenu()
+                }
+                #endif
             }
             .sheet(isPresented: $isShowingBoardSheet) {
                 BoardSheet()
@@ -49,6 +55,13 @@ struct ContentView: View {
         .onChange(of: session.position) { _, position in
             if let position {
                 recorder.observe(position)
+            }
+        }
+        .onChange(of: recorder.clock.flagged) { _, flagged in
+            if flagged != nil {
+                Task {
+                    await session.beep()
+                }
             }
         }
         .task(id: mismatch) {

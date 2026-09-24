@@ -27,22 +27,24 @@ public struct Game: Equatable, Sendable {
         state.result
     }
 
-    public mutating func observe(_ position: Position) {
+    @discardableResult
+    public mutating func observe(_ position: Position) -> Move? {
         let history = [start] + plies.map(\.state)
         for index in history.indices.reversed() {
             let state = history[index]
             if position == state.position {
                 plies.removeSubrange(index...)
-                return
+                return nil
             }
             let changes = position.changes(from: state.position)
             guard changes.lifted.count <= 2, changes.placed.count <= 2 else { continue }
             if let move = state.legalMoves.first(where: { state.applying($0).position == position }) {
                 plies.removeSubrange(index...)
                 play(move)
-                return
+                return move
             }
         }
+        return nil
     }
 
     public mutating func play(_ move: Move) {

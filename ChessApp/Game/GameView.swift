@@ -12,7 +12,7 @@ struct GameView: View {
                     description: Text("Moves played on the board appear here.")
                 )
             } else {
-                MoveList(moves: recorder.sanMoves, result: recorder.result)
+                MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
             }
         }
         .toolbar {
@@ -23,7 +23,7 @@ struct GameView: View {
                 }
             }
         }
-        .disabled(recorder.sanMoves.isEmpty)
+        .disabled(recorder.isEmpty)
     }
 }
 

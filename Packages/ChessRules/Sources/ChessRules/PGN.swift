@@ -7,6 +7,8 @@ public struct PGNTags: Equatable, Sendable {
     public var round: String
     public var white: String
     public var black: String
+    public var timeControl: String?
+    public var termination: String?
 
     public init(
         event: String = "?",
@@ -14,7 +16,9 @@ public struct PGNTags: Equatable, Sendable {
         date: String = "????.??.??",
         round: String = "-",
         white: String = "?",
-        black: String = "?"
+        black: String = "?",
+        timeControl: String? = nil,
+        termination: String? = nil
     ) {
         self.event = event
         self.site = site
@@ -22,13 +26,16 @@ public struct PGNTags: Equatable, Sendable {
         self.round = round
         self.white = white
         self.black = black
+        self.timeControl = timeControl
+        self.termination = termination
     }
 }
 
 extension Game {
-    public func pgn(tags: PGNTags) -> String {
+    public func pgn(tags: PGNTags, result: GameResult? = nil, clocks: [Duration] = []) -> String {
+        let result = result ?? self.result
         let setup = start == .initial ? [] : [("SetUp", "1"), ("FEN", start.fen)]
-        let roster = [
+        var roster = [
             ("Event", tags.event),
             ("Site", tags.site),
             ("Date", tags.date),
@@ -37,24 +44,42 @@ extension Game {
             ("Black", tags.black),
             ("Result", result.rawValue),
         ] + setup
+        if let timeControl = tags.timeControl {
+            roster.append(("TimeControl", timeControl))
+        }
+        if let termination = tags.termination {
+            roster.append(("Termination", termination))
+        }
         let header = roster.map { "[\($0.0) \"\(Self.escaped($0.1))\"]" }.joined(separator: "\n")
-        return header + "\n\n" + Self.wrapped(movetextTokens, width: 80) + "\n"
+        return header + "\n\n" + Self.wrapped(movetextTokens(result: result, clocks: clocks), width: 80) + "\n"
     }
 
-    private var movetextTokens: [String] {
+    private func movetextTokens(result: GameResult, clocks: [Duration]) -> [String] {
         var tokens: [String] = []
         var before = start
-        for ply in plies {
+        for (index, ply) in plies.enumerated() {
             if before.sideToMove == .white {
                 tokens.append("\(before.fullmoveNumber).")
             } else if tokens.isEmpty {
                 tokens.append("\(before.fullmoveNumber)...")
             }
             tokens.append(ply.san)
+            if index < clocks.count {
+                tokens.append("{[%clk \(Self.clock(clocks[index]))]}")
+            }
             before = ply.state
         }
         tokens.append(result.rawValue)
         return tokens
+    }
+
+    private static func clock(_ remaining: Duration) -> String {
+        let seconds = max(0, remaining.components.seconds)
+        return "\(seconds / 3600):\(padded(seconds / 60 % 60)):\(padded(seconds % 60))"
+    }
+
+    private static func padded(_ value: Int64) -> String {
+        value < 10 ? "0\(value)" : "\(value)"
     }
 
     private static func escaped(_ value: String) -> String {
