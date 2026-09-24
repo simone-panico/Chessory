@@ -79,8 +79,12 @@ final class ChessClock {
             run(side.opponent)
         case .running(side):
             settle(side)
-            times[side] += timeControl.increment
-            run(side.opponent)
+            if times[side] == .zero {
+                flag(side)
+            } else {
+                times[side] += timeControl.increment
+                run(side.opponent)
+            }
         default:
             break
         }
@@ -89,7 +93,7 @@ final class ChessClock {
     func pause() {
         guard case .running(let side) = phase else { return }
         settle(side)
-        phase = .paused(side)
+        phase = times[side] == .zero ? .flagged(side) : .paused(side)
     }
 
     func resume() {
@@ -112,10 +116,14 @@ final class ChessClock {
         flagTask = Task {
             try? await Task.sleep(until: deadline, tolerance: .zero, clock: .continuous)
             guard self.deadline == deadline, case .running(let side) = phase else { return }
-            times[side] = .zero
-            self.deadline = nil
-            phase = .flagged(side)
+            flag(side)
         }
+    }
+
+    private func flag(_ side: PieceColor) {
+        times[side] = .zero
+        deadline = nil
+        phase = .flagged(side)
     }
 
     private func settle(_ side: PieceColor) {

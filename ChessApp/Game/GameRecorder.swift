@@ -53,6 +53,14 @@ final class GameRecorder {
         clock.start(game.state.sideToMove)
     }
 
+    func tap(_ side: PieceColor) {
+        let wasRunning = clock.phase == .running(side)
+        clock.tap(side)
+        if wasRunning, game.state.sideToMove == side.opponent, !clocks.isEmpty {
+            clocks[clocks.count - 1] = clock.remaining(for: side)
+        }
+    }
+
     func reset() {
         game.reset()
         clocks.removeAll()

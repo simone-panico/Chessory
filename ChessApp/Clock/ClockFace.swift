@@ -18,9 +18,6 @@ struct ClockFace: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(side.name)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.secondary)
             Text(remaining.clockText)
                 .font(.system(size: 120, weight: .semibold, design: .rounded))
                 .monospacedDigit()

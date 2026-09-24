@@ -27,7 +27,7 @@ struct FullScreenClockView: View {
             .font(.title2)
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .glassEffect()
+            .glassEffect(.clear.interactive())
         }
         .ignoresSafeArea()
         .statusBarHidden()
@@ -41,7 +41,7 @@ struct FullScreenClockView: View {
     private func half(_ side: PieceColor) -> some View {
         ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption)
             .onTapGesture {
-                clock.tap(side)
+                recorder.tap(side)
             }
     }
 
