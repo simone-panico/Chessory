@@ -57,4 +57,44 @@ struct PGNTests {
         #expect(lines.allSatisfy { $0.count <= 80 })
         #expect(movetext.split(whereSeparator: \.isWhitespace).count == 60 * 3 + 1)
     }
+
+    @Test func writesClockComments() {
+        var game = Game()
+        game.observe("e2e4", "e7e5")
+        let pgn = game.pgn(tags: PGNTags(), clocks: [.seconds(298), .seconds(297)])
+        #expect(pgn.hasSuffix("1. e4 {[%clk 0:04:58]} e5 {[%clk 0:04:57]} *\n"))
+    }
+
+    @Test func annotatesOnlyPliesWithClocks() {
+        var game = Game()
+        game.observe("e2e4", "e7e5")
+        #expect(game.pgn(tags: PGNTags(), clocks: [.seconds(298)]).hasSuffix("1. e4 {[%clk 0:04:58]} e5 *\n"))
+    }
+
+    @Test func formatsClockHoursAndClampsNegative() {
+        var game = Game()
+        game.observe("e2e4", "e7e5")
+        let pgn = game.pgn(tags: PGNTags(), clocks: [.seconds(3661), .seconds(-5)])
+        #expect(pgn.hasSuffix("1. e4 {[%clk 1:01:01]} e5 {[%clk 0:00:00]} *\n"))
+    }
+
+    @Test func writesOptionalTagsAfterRosterAndOverridesResult() {
+        var game = Game()
+        game.observe("e2e4")
+        let pgn = game.pgn(tags: PGNTags(timeControl: "300+3", termination: "time forfeit"), result: .blackWins)
+        #expect(pgn.hasSuffix("""
+        [Result "0-1"]
+        [TimeControl "300+3"]
+        [Termination "time forfeit"]
+
+        1. e4 0-1
+
+        """))
+    }
+
+    @Test func omitsOptionalTagsWhenAbsent() {
+        let pgn = Game().pgn(tags: PGNTags())
+        #expect(!pgn.contains("TimeControl"))
+        #expect(!pgn.contains("Termination"))
+    }
 }

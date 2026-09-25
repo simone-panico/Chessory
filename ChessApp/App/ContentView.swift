@@ -1,49 +1,18 @@
 import ChessRules
-import ChessnutKit
 import SwiftUI
 
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
-    @State private var isShowingBoardSheet = false
-    @State private var isOutOfSync = false
-
-    private var mismatch: Position.Changes? {
-        guard let position = session.position, position != recorder.game.state.position else { return nil }
-        return position.changes(from: recorder.game.state.position)
-    }
+    @State private var sounds = ClockSoundPlayer()
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if let errorMessage = session.errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                }
-                if isOutOfSync {
-                    Label("Board differs from the recorded position", systemImage: "exclamationmark.triangle")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.orange)
-                        .padding(.vertical, 8)
-                }
-                GameView()
+        TabView {
+            Tab("Play", systemImage: "checkerboard.rectangle") {
+                PlayView()
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConnectionButton {
-                        isShowingBoardSheet = true
-                    }
-                }
-            }
-            .sheet(isPresented: $isShowingBoardSheet) {
-                BoardSheet()
-            }
-            .onChange(of: session.isConnected) { _, isConnected in
-                if !isConnected {
-                    isShowingBoardSheet = false
-                }
+            Tab("Games", systemImage: "clock.arrow.circlepath") {
+                GamesView()
             }
         }
         .onChange(of: session.position) { _, position in
@@ -51,16 +20,25 @@ struct ContentView: View {
                 recorder.observe(position)
             }
         }
-        .task(id: mismatch) {
-            guard let mismatch else {
-                isOutOfSync = false
-                await session.highlight(.none)
-                return
+        .onChange(of: recorder.clock.phase) { old, new in
+            switch (old, new) {
+            case (.paused, .running):
+                break
+            case (_, .running(let side)):
+                sounds.play(.switching(side.opponent))
+            case (_, .paused):
+                sounds.play(.pause)
+            case (_, .flagged):
+                sounds.play(.timeEnded)
+                Task {
+                    await session.beep()
+                }
+            default:
+                break
             }
-            await session.highlight(LEDMask(mismatch.lifted + mismatch.placed))
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            isOutOfSync = true
+        }
+        .onChange(of: recorder.clock.isRunning, initial: true) { _, isRunning in
+            UIApplication.shared.isIdleTimerDisabled = isRunning
         }
     }
 }

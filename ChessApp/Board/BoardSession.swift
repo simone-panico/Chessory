@@ -42,6 +42,11 @@ final class BoardSession {
         try? await board.setLEDs(squares)
     }
 
+    func beep(hz: UInt16 = 1000, milliseconds: UInt16 = 600) async {
+        guard let board, isConnected else { return }
+        try? await board.beep(hz: hz, milliseconds: milliseconds)
+    }
+
     func readBattery() async {
         guard let board, isConnected else { return }
         do {
