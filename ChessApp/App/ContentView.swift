@@ -1,9 +1,11 @@
 import ChessRules
+import SwiftData
 import SwiftUI
 
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @Environment(\.modelContext) private var modelContext
     @State private var sounds = ClockSoundPlayer()
 
     var body: some View {
@@ -18,6 +20,11 @@ struct ContentView: View {
         .onChange(of: session.position) { _, position in
             if let position {
                 recorder.observe(position)
+            }
+        }
+        .onChange(of: recorder.result) { _, result in
+            if result != .ongoing {
+                recorder.save(in: modelContext)
             }
         }
         .onChange(of: recorder.clock.phase) { old, new in
@@ -47,4 +54,5 @@ struct ContentView: View {
     ContentView()
         .environment(BoardSession())
         .environment(GameRecorder())
+        .modelContainer(for: SavedGame.self, inMemory: true)
 }

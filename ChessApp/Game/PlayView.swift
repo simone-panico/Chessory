@@ -1,10 +1,12 @@
 import ChessRules
 import ChessnutKit
+import SwiftData
 import SwiftUI
 
 struct PlayView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @Environment(\.modelContext) private var modelContext
     @State private var isShowingBoardSheet = false
     @State private var isShowingTimeControl = false
     @State private var isShowingClock = false
@@ -86,10 +88,10 @@ struct PlayView: View {
             }
             .confirmationDialog("End this game?", isPresented: $isConfirmingEnd, titleVisibility: .visible) {
                 Button("End game", role: .destructive) {
-                    recorder.reset()
+                    recorder.end(in: modelContext)
                 }
             } message: {
-                Text("The moves and clock times are discarded.")
+                Text(recorder.sanMoves.isEmpty ? "The clock times are discarded." : "The game is saved in Games.")
             }
             .onChange(of: session.isConnected) { _, isConnected in
                 if !isConnected {
@@ -139,4 +141,5 @@ struct PlayView: View {
     PlayView()
         .environment(BoardSession())
         .environment(GameRecorder())
+        .modelContainer(for: SavedGame.self, inMemory: true)
 }

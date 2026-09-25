@@ -2,6 +2,7 @@ import ChessRules
 import ChessnutKit
 import Foundation
 import Observation
+import SwiftData
 
 @MainActor
 @Observable
@@ -10,9 +11,12 @@ final class GameRecorder {
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
     var tags = PGNTags(event: "Casual game", date: GameRecorder.today())
+    @ObservationIgnored private var id = UUID()
+    @ObservationIgnored private var isSaved = false
 
     var sanMoves: [String] { game.sanMoves }
     var isEmpty: Bool { game.plies.isEmpty && clock.phase == .idle }
+    private var isTimed: Bool { clock.phase != .idle }
 
     var result: GameResult {
         if let loser = clock.flagged {
@@ -23,13 +27,13 @@ final class GameRecorder {
 
     var pgn: String {
         var tags = tags
-        if clock.phase != .idle {
+        if isTimed {
             tags.timeControl = clock.timeControl.rawValue
         }
         if clock.flagged != nil {
             tags.termination = "time forfeit"
         }
-        return game.pgn(tags: tags, result: result, clocks: clock.phase == .idle ? [] : clocks)
+        return game.pgn(tags: tags, result: result, clocks: isTimed ? clocks : [])
     }
 
     func observe(_ position: Position) {
@@ -61,11 +65,35 @@ final class GameRecorder {
         }
     }
 
+    func save(in context: ModelContext) {
+        guard !game.plies.isEmpty else { return }
+        let id = id
+        let existing = try? context.fetch(FetchDescriptor<SavedGame>(predicate: #Predicate { $0.id == id })).first
+        let saved = existing ?? SavedGame(id: id)
+        saved.result = result
+        saved.isTimeForfeit = clock.flagged != nil
+        saved.timeControl = isTimed ? clock.timeControl : nil
+        saved.moves = sanMoves
+        saved.clocks = isTimed ? clocks : []
+        saved.pgn = pgn
+        context.insert(saved)
+        isSaved = true
+    }
+
+    func end(in context: ModelContext) {
+        if !isSaved {
+            save(in: context)
+        }
+        reset()
+    }
+
     func reset() {
         game.reset()
         clocks.removeAll()
         clock.reset()
         tags.date = Self.today()
+        id = UUID()
+        isSaved = false
     }
 
     private static func today() -> String {

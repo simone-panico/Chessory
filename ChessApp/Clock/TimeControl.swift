@@ -1,4 +1,4 @@
-struct TimeControl: Hashable, RawRepresentable, Sendable {
+nonisolated struct TimeControl: Hashable, RawRepresentable, Sendable {
     var base: Duration
     var increment: Duration
 
