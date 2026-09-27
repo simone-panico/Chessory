@@ -94,4 +94,21 @@ struct GameTests {
         #expect(game.observe(GameState.initial.playing("e2e4").position) == Move(uci: "e2e4"))
         #expect(game.observe(.standard) == nil)
     }
+
+    @Test func replaysSanMoves() {
+        var game = Game()
+        game.play("e2e4", "d7d5", "e4e5", "f7f5", "e5f6", "g8f6", "g1f3", "e7e6", "f1c4", "f8d6", "e1g1", "e8g8")
+        #expect(Game(san: game.sanMoves) == game)
+    }
+
+    @Test func replaysPromotionFromCustomStart() {
+        let start = GameState(fen: "4k3/P7/8/8/8/8/8/4K3 w - - 0 1")!
+        var game = Game(start: start)
+        game.play("a7a8q")
+        #expect(Game(start: start, san: game.sanMoves) == game)
+    }
+
+    @Test func stopsReplayAtUnknownSan() {
+        #expect(Game(san: ["e4", "Qh9", "e5"]).sanMoves == ["e4"])
+    }
 }

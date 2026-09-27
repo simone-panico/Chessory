@@ -15,6 +15,14 @@ public struct Game: Equatable, Sendable {
         plies = []
     }
 
+    public init(start: GameState = .initial, san moves: [String]) {
+        self.init(start: start)
+        for san in moves {
+            guard let move = state.move(san: san) else { break }
+            play(move)
+        }
+    }
+
     public var state: GameState {
         plies.last?.state ?? start
     }

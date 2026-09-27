@@ -2,12 +2,19 @@ import ChessnutProtocol
 
 extension GameState {
     public func san(for move: Move) -> String {
-        let piece = position[move.from]!
         let next = applying(move)
-        let suffix = next.isCheckmate ? "#" : next.isInCheck ? "+" : ""
+        return sanBody(for: move) + (next.isCheckmate ? "#" : next.isInCheck ? "+" : "")
+    }
 
+    public func move(san: String) -> Move? {
+        let target = Self.normalized(san)
+        return legalMoves.first { sanBody(for: $0) == target }
+    }
+
+    private func sanBody(for move: Move) -> String {
+        let piece = position[move.from]!
         if piece.kind == .king, let castling = Castling.matching(move) {
-            return (castling.isKingside ? "O-O" : "O-O-O") + suffix
+            return castling.isKingside ? "O-O" : "O-O-O"
         }
 
         let isCapture = position[move.to] != nil || (piece.kind == .pawn && move.to == enPassantTarget)
@@ -23,12 +30,7 @@ extension GameState {
         if let promotion = move.promotion {
             san += "=" + promotion.sanLetter
         }
-        return san + suffix
-    }
-
-    public func move(san: String) -> Move? {
-        let target = Self.normalized(san)
-        return legalMoves.first { Self.normalized(self.san(for: $0)) == target }
+        return san
     }
 
     private func disambiguation(for move: Move, piece: Piece) -> String {
