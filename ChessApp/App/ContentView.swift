@@ -44,6 +44,11 @@ struct ContentView: View {
                 break
             }
         }
+        .onChange(of: recorder.clock.lowTimeWarning) { _, side in
+            if side != nil {
+                sounds.play(.lowTime)
+            }
+        }
         .onChange(of: recorder.clock.isRunning, initial: true) { _, isRunning in
             UIApplication.shared.isIdleTimerDisabled = isRunning
         }

@@ -6,6 +6,7 @@ enum ClockSound: CaseIterable {
     case whiteSwitch
     case blackSwitch
     case pause
+    case lowTime
     case timeEnded
 
     static func switching(_ side: PieceColor) -> ClockSound {
@@ -17,6 +18,7 @@ enum ClockSound: CaseIterable {
         case .whiteSwitch: "switch1.caf"
         case .blackSwitch: "switch2.caf"
         case .pause: "pause.wav"
+        case .lowTime: "lowTime.wav"
         case .timeEnded: "timeEnded.wav"
         }
     }

@@ -42,9 +42,12 @@ final class ChessClock {
     }
 
     private(set) var phase = Phase.idle
+    private(set) var lowTimeWarning: PieceColor?
     private var times: Times
     private var deadline: ContinuousClock.Instant?
-    @ObservationIgnored private var flagTask: Task<Void, Never>?
+    @ObservationIgnored private var countdownTask: Task<Void, Never>?
+
+    static let lowTimeThreshold = Duration.seconds(10)
 
     init() {
         let timeControl = UserDefaults.standard.string(forKey: TimeControl.storageKey)
@@ -102,8 +105,9 @@ final class ChessClock {
     }
 
     func reset() {
-        flagTask?.cancel()
+        countdownTask?.cancel()
         deadline = nil
+        lowTimeWarning = nil
         times = Times(timeControl.base)
         phase = .idle
     }
@@ -112,8 +116,15 @@ final class ChessClock {
         let deadline = ContinuousClock.now + times[side]
         self.deadline = deadline
         phase = .running(side)
-        flagTask?.cancel()
-        flagTask = Task {
+        lowTimeWarning = nil
+        countdownTask?.cancel()
+        countdownTask = Task {
+            let warning = deadline - Self.lowTimeThreshold
+            if warning > .now {
+                try? await Task.sleep(until: warning, tolerance: .zero, clock: .continuous)
+                guard self.deadline == deadline, case .running = phase else { return }
+                lowTimeWarning = side
+            }
             try? await Task.sleep(until: deadline, tolerance: .zero, clock: .continuous)
             guard self.deadline == deadline, case .running(let side) = phase else { return }
             flag(side)
@@ -123,12 +134,13 @@ final class ChessClock {
     private func flag(_ side: PieceColor) {
         times[side] = .zero
         deadline = nil
+        lowTimeWarning = nil
         phase = .flagged(side)
     }
 
     private func settle(_ side: PieceColor) {
         times[side] = remaining(for: side)
-        flagTask?.cancel()
+        countdownTask?.cancel()
         deadline = nil
     }
 }
