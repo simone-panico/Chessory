@@ -13,6 +13,7 @@ struct PlayView: View {
     @State private var isConfirmingEnd = false
     @State private var isOutOfSync = false
     @AppStorage("isBoardFlipped") private var isBoardFlipped = false
+    @AppStorage("playPane") private var pane = GamePane.board
 
     private var mismatch: Position.Changes? {
         guard let position = session.position, position != recorder.game.state.position else { return nil }
@@ -37,18 +38,24 @@ struct PlayView: View {
                 if recorder.isEmpty {
                     startScreen
                 } else {
-                    BoardView(
-                        state: recorder.game.state,
-                        lastMove: recorder.game.plies.last?.move,
-                        isFlipped: isBoardFlipped
-                    )
-                    if recorder.sanMoves.isEmpty {
-                        Text("Moves played on the board appear here.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(maxHeight: .infinity)
-                    } else {
-                        MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                    GamePanePicker(selection: $pane)
+                    switch pane {
+                    case .board:
+                        BoardView(
+                            state: recorder.game.state,
+                            lastMove: recorder.game.plies.last?.move,
+                            isFlipped: isBoardFlipped
+                        )
+                        .frame(maxHeight: .infinity)
+                    case .moves:
+                        if recorder.sanMoves.isEmpty {
+                            Text("Moves played on the board appear here.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .frame(maxHeight: .infinity)
+                        } else {
+                            MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                        }
                     }
                 }
             }

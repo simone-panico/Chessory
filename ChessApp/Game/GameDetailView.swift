@@ -6,17 +6,35 @@ struct GameDetailView: View {
     @State private var replay: Game?
     @State private var ply = 0
     @State private var isFlipped = false
+    @State private var pane = GamePane.board
+
+    private var selectedPly: Binding<Int> {
+        Binding {
+            ply
+        } set: {
+            ply = $0
+            pane = .board
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             if let replay {
-                BoardView(
-                    state: ply == 0 ? replay.start : replay.plies[ply - 1].state,
-                    lastMove: ply == 0 ? nil : replay.plies[ply - 1].move,
-                    isFlipped: isFlipped
-                )
-                controls(last: replay.plies.count)
-                MoveList(moves: replay.sanMoves, clocks: game.clocks, result: game.result, selection: $ply)
+                GamePanePicker(selection: $pane)
+                switch pane {
+                case .board:
+                    VStack(spacing: 0) {
+                        BoardView(
+                            state: ply == 0 ? replay.start : replay.plies[ply - 1].state,
+                            lastMove: ply == 0 ? nil : replay.plies[ply - 1].move,
+                            isFlipped: isFlipped
+                        )
+                        controls(last: replay.plies.count)
+                    }
+                    .frame(maxHeight: .infinity)
+                case .moves:
+                    MoveList(moves: replay.sanMoves, clocks: game.clocks, result: game.result, selection: selectedPly)
+                }
             }
         }
         .navigationTitle(game.title)
