@@ -12,6 +12,7 @@ struct PlayView: View {
     @State private var isShowingClock = false
     @State private var isConfirmingEnd = false
     @State private var isOutOfSync = false
+    @AppStorage("isBoardFlipped") private var isBoardFlipped = false
 
     private var mismatch: Position.Changes? {
         guard let position = session.position, position != recorder.game.state.position else { return nil }
@@ -35,14 +36,20 @@ struct PlayView: View {
                 }
                 if recorder.isEmpty {
                     startScreen
-                } else if recorder.sanMoves.isEmpty {
-                    ContentUnavailableView(
-                        "No moves yet",
-                        systemImage: "checkerboard.rectangle",
-                        description: Text("Moves played on the board appear here.")
-                    )
                 } else {
-                    MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                    BoardView(
+                        state: recorder.game.state,
+                        lastMove: recorder.game.plies.last?.move,
+                        isFlipped: isBoardFlipped
+                    )
+                    if recorder.sanMoves.isEmpty {
+                        Text("Moves played on the board appear here.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxHeight: .infinity)
+                    } else {
+                        MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                    }
                 }
             }
             .navigationTitle(recorder.isEmpty ? "Chess" : recorder.clock.timeControl.label)
@@ -52,6 +59,9 @@ struct PlayView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Menu("More", systemImage: "ellipsis") {
                             ShareLink("Share PGN", item: recorder.pgn)
+                            Button("Flip board", systemImage: "arrow.up.arrow.down") {
+                                isBoardFlipped.toggle()
+                            }
                             Button("End game", systemImage: "flag.checkered", role: .destructive) {
                                 isConfirmingEnd = true
                             }
