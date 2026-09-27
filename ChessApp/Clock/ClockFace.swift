@@ -6,10 +6,16 @@ struct ClockFace: View {
     let remaining: Duration
     let phase: ChessClock.Phase
     let caption: String?
+    @State private var isPulsing = false
+
+    private var isLowTime: Bool {
+        phase == .running(side) && remaining < .seconds(10)
+    }
 
     private var background: AnyShapeStyle {
         switch phase {
         case .flagged(side): AnyShapeStyle(.red.opacity(0.25))
+        case .running(side) where isLowTime: AnyShapeStyle(.clear)
         case .running(side): AnyShapeStyle(.tint.opacity(0.25))
         case .paused(side): AnyShapeStyle(.tint.opacity(0.1))
         default: AnyShapeStyle(.fill.tertiary)
@@ -30,8 +36,25 @@ struct ClockFace: View {
                 .contentTransition(.opacity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if isLowTime {
+                Color.red.opacity(0.5)
+                    .opacity(isPulsing ? 1 : 0.3)
+            }
+        }
         .background(background)
         .contentShape(.rect)
+        .onChange(of: isLowTime, initial: true) { _, isLowTime in
+            if isLowTime {
+                withAnimation(.easeInOut(duration: 0.5).repeatForever()) {
+                    isPulsing = true
+                }
+            } else {
+                withAnimation {
+                    isPulsing = false
+                }
+            }
+        }
     }
 }
 
