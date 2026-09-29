@@ -1,4 +1,3 @@
-import ChessRules
 import ChessnutProtocol
 import SwiftUI
 
@@ -46,15 +45,7 @@ struct FullScreenClockView: View {
     }
 
     private var caption: String? {
-        if let loser = clock.flagged {
-            return "\(loser.opponent.name) wins on time"
-        }
-        switch recorder.game.result {
-        case .whiteWins: return "Checkmate, White wins"
-        case .blackWins: return "Checkmate, Black wins"
-        case .draw: return "Draw"
-        case .ongoing: return clock.phase == .idle ? "Tap to start" : nil
-        }
+        recorder.summary ?? (clock.phase == .idle ? "Tap to start" : nil)
     }
 }
 
