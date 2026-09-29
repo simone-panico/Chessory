@@ -6,7 +6,6 @@ import SwiftUI
 struct PlayView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
-    @Environment(\.modelContext) private var modelContext
     @State private var isShowingBoardSheet = false
     @State private var isShowingTimeControl = false
     @State private var isShowingClock = false
@@ -108,28 +107,7 @@ struct PlayView: View {
             .fullScreenCover(isPresented: $isShowingClock) {
                 FullScreenClockView()
             }
-            .confirmationDialog("End this game?", isPresented: $isConfirmingEnd, titleVisibility: .visible) {
-                if recorder.sanMoves.isEmpty {
-                    Button("End game", role: .destructive) {
-                        recorder.end(in: modelContext)
-                    }
-                } else {
-                    Button("White resigns") {
-                        recorder.resign(.white)
-                    }
-                    Button("Black resigns") {
-                        recorder.resign(.black)
-                    }
-                    Button("Draw agreed") {
-                        recorder.agreeDraw()
-                    }
-                    Button("Save as unfinished", role: .destructive) {
-                        recorder.end(in: modelContext)
-                    }
-                }
-            } message: {
-                Text(recorder.sanMoves.isEmpty ? "The clock times are discarded." : "The game is saved in Games.")
-            }
+            .endGameDialog(isPresented: $isConfirmingEnd)
             .onChange(of: session.isConnected) { _, isConnected in
                 if !isConnected {
                     isShowingBoardSheet = false

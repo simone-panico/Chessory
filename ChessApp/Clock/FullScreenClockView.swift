@@ -4,8 +4,13 @@ import SwiftUI
 struct FullScreenClockView: View {
     @Environment(GameRecorder.self) private var recorder
     @Environment(\.dismiss) private var dismiss
+    @State private var isConfirmingEnd = false
 
     private var clock: ChessClock { recorder.clock }
+
+    private var canEndGame: Bool {
+        if case .paused = clock.phase { !recorder.isOver } else { false }
+    }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.1, paused: !clock.isRunning)) { _ in
@@ -21,6 +26,11 @@ struct FullScreenClockView: View {
                     dismiss()
                 }
                 ClockPlayButton()
+                if canEndGame {
+                    Button("End game", systemImage: "flag.checkered") {
+                        isConfirmingEnd = true
+                    }
+                }
             }
             .labelStyle(.iconOnly)
             .font(.title2)
@@ -29,6 +39,9 @@ struct FullScreenClockView: View {
             .glassEffect(.clear.interactive())
         }
         .ignoresSafeArea()
+        .endGameDialog(isPresented: $isConfirmingEnd) {
+            dismiss()
+        }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sensoryFeedback(.impact, trigger: clock.phase)
