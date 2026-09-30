@@ -77,12 +77,15 @@ struct ClockFace: View {
 
 struct ClockPlayButton: View {
     @Environment(GameRecorder.self) private var recorder
+    let onRefused: (GameRecorder.PressBlock) -> Void
 
     var body: some View {
         switch recorder.clock.phase {
         case .idle:
             Button("Start", systemImage: "play.fill") {
-                recorder.startClock()
+                if let block = recorder.startClock() {
+                    onRefused(block)
+                }
             }
         case .running:
             Button("Pause", systemImage: "pause.fill") {

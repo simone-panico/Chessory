@@ -21,7 +21,12 @@ struct SimulatorMenu: View {
             Button("Reset pieces", systemImage: "arrow.counterclockwise") {
                 recorder.observe(recorder.game.start.position)
             }
-            .disabled(recorder.game.plies.isEmpty)
+            .disabled(recorder.boardPosition == recorder.game.start.position)
+        }
+        .task {
+            if recorder.boardPosition == nil {
+                recorder.observe(recorder.game.start.position)
+            }
         }
     }
 }

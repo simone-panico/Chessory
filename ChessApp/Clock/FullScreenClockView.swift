@@ -2,10 +2,17 @@ import ChessnutProtocol
 import SwiftUI
 
 struct FullScreenClockView: View {
+    private struct Refusal: Equatable {
+        let side: PieceColor?
+        let block: GameRecorder.PressBlock
+        let id = UUID()
+    }
+
     @Environment(GameRecorder.self) private var recorder
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isConfirmingEnd = false
+    @State private var refusal: Refusal?
 
     private var clock: ChessClock { recorder.clock }
 
@@ -51,6 +58,15 @@ struct FullScreenClockView: View {
         .sensoryFeedback(.error, trigger: clock.flagged) { _, flagged in
             flagged != nil
         }
+        .sensoryFeedback(.error, trigger: refusal) { _, refusal in
+            refusal != nil
+        }
+        .task(id: refusal) {
+            guard refusal != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            refusal = nil
+        }
     }
 
     private var blackShare: CGFloat {
@@ -67,7 +83,9 @@ struct FullScreenClockView: View {
             Button("Close", systemImage: "xmark") {
                 dismiss()
             }
-            ClockPlayButton()
+            ClockPlayButton { block in
+                refusal = Refusal(side: nil, block: block)
+            }
             if canEndGame {
                 Button("End game", systemImage: "flag.checkered") {
                     isConfirmingEnd = true
@@ -82,20 +100,35 @@ struct FullScreenClockView: View {
     }
 
     private func half(_ side: PieceColor) -> some View {
-        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption, isFlipped: side == .black)
+        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption(for: side), isFlipped: side == .black)
             .onTapGesture {
-                recorder.tap(side)
+                press(side)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("\(side.name), \(clock.remaining(for: side).clockText)")
             .accessibilityAction {
-                recorder.tap(side)
+                press(side)
             }
     }
 
-    private var caption: String? {
-        recorder.summary ?? (clock.phase == .idle ? "Tap to start" : nil)
+    private func press(_ side: PieceColor) {
+        if let block = recorder.tap(side) {
+            refusal = Refusal(side: side, block: block)
+        }
+    }
+
+    private func caption(for side: PieceColor) -> String? {
+        if let refusal, refusal.side == nil || refusal.side == side {
+            return refusal.block.hint
+        }
+        if let summary = recorder.summary {
+            return summary
+        }
+        if clock.phase == .idle {
+            return "Tap to start"
+        }
+        return recorder.isBoardMissing ? "Board disconnected" : nil
     }
 }
 
