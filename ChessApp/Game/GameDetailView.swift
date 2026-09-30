@@ -5,14 +5,21 @@ struct GameDetailView: View {
     let game: SavedGame
     @State private var replay: Game?
     @State private var ply = 0
+    @State private var exploration: Game?
     @State private var isFlipped = false
     @State private var pane = GamePane.board
 
+    private var branch: Int? {
+        guard let replay, let exploration else { return nil }
+        return zip(exploration.plies, replay.plies).prefix { $0.move == $1.move }.count
+    }
+
     private var selectedPly: Binding<Int> {
         Binding {
-            ply
+            min(ply, branch ?? ply)
         } set: {
             ply = $0
+            exploration = nil
             pane = .board
         }
     }
@@ -23,15 +30,7 @@ struct GameDetailView: View {
                 GamePanePicker(selection: $pane)
                 switch pane {
                 case .board:
-                    VStack(spacing: 0) {
-                        BoardView(
-                            state: ply == 0 ? replay.start : replay.plies[ply - 1].state,
-                            lastMove: ply == 0 ? nil : replay.plies[ply - 1].move,
-                            isFlipped: isFlipped
-                        )
-                        controls(last: replay.plies.count)
-                    }
-                    .frame(maxHeight: .infinity)
+                    board(replay)
                 case .moves:
                     MoveList(moves: replay.sanMoves, clocks: game.clocks, result: game.result, selection: selectedPly)
                 }
@@ -50,6 +49,35 @@ struct GameDetailView: View {
             ply = replay.plies.count
             self.replay = replay
         }
+    }
+
+    private func board(_ replay: Game) -> some View {
+        let line = exploration ?? replay
+        let current = ply == 0 ? nil : line.plies[ply - 1]
+        return VStack(spacing: 0) {
+            BoardView(state: current?.state ?? line.start, lastMove: current?.move, isFlipped: isFlipped) { move in
+                play(move, replay: replay)
+            }
+            controls(last: line.plies.count)
+            Button("Back to game", systemImage: "arrow.uturn.backward") {
+                ply = min(ply, branch ?? ply)
+                exploration = nil
+            }
+            .buttonStyle(.glassProminent)
+            .opacity(exploration == nil ? 0 : 1)
+            .disabled(exploration == nil)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func play(_ move: Move, replay: Game) {
+        var line = exploration ?? replay
+        while line.plies.count > ply {
+            line.takeBack()
+        }
+        line.play(move)
+        ply += 1
+        exploration = replay.plies.starts(with: line.plies) ? nil : line
     }
 
     private func controls(last: Int) -> some View {
