@@ -6,7 +6,6 @@ import SwiftUI
 struct PlayView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
-    @Environment(\.modelContext) private var modelContext
     @State private var isShowingBoardSheet = false
     @State private var isShowingTimeControl = false
     @State private var isShowingClock = false
@@ -16,7 +15,7 @@ struct PlayView: View {
     @AppStorage("playPane") private var pane = GamePane.board
 
     private var mismatch: Position.Changes? {
-        guard let position = session.position, position != recorder.game.state.position else { return nil }
+        guard !recorder.isOver, let position = session.position, position != recorder.game.state.position else { return nil }
         return position.changes(from: recorder.game.state.position)
     }
 
@@ -38,6 +37,9 @@ struct PlayView: View {
                 if recorder.isEmpty {
                     startScreen
                 } else {
+                    if recorder.isOver {
+                        resultCard
+                    }
                     GamePanePicker(selection: $pane)
                     switch pane {
                     case .board:
@@ -69,8 +71,10 @@ struct PlayView: View {
                             Button("Flip board", systemImage: "arrow.up.arrow.down") {
                                 isBoardFlipped.toggle()
                             }
-                            Button("End game", systemImage: "flag.checkered", role: .destructive) {
-                                isConfirmingEnd = true
+                            if !recorder.isOver {
+                                Button("End game", systemImage: "flag.checkered", role: .destructive) {
+                                    isConfirmingEnd = true
+                                }
                             }
                         }
                     }
@@ -103,13 +107,7 @@ struct PlayView: View {
             .fullScreenCover(isPresented: $isShowingClock) {
                 FullScreenClockView()
             }
-            .confirmationDialog("End this game?", isPresented: $isConfirmingEnd, titleVisibility: .visible) {
-                Button("End game", role: .destructive) {
-                    recorder.end(in: modelContext)
-                }
-            } message: {
-                Text(recorder.sanMoves.isEmpty ? "The clock times are discarded." : "The game is saved in Games.")
-            }
+            .endGameDialog(isPresented: $isConfirmingEnd)
             .onChange(of: session.isConnected) { _, isConnected in
                 if !isConnected {
                     isShowingBoardSheet = false
@@ -131,26 +129,65 @@ struct PlayView: View {
 
     private var startScreen: some View {
         VStack(spacing: 16) {
-            Button {
-                isShowingTimeControl = true
-            } label: {
-                Label(recorder.clock.timeControl.label, systemImage: "timer")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glass)
-            Button {
-                recorder.reset()
-                isShowingClock = true
-            } label: {
-                Label("New Game", systemImage: "play.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glassProminent)
+            timeControlButton
+            newGameButton
         }
         .font(.title3.weight(.semibold))
         .controlSize(.extraLarge)
         .padding(.horizontal, 32)
         .frame(maxHeight: .infinity)
+    }
+
+    private var resultCard: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 2) {
+                Text(recorder.summary ?? "")
+                    .font(.title3.weight(.semibold))
+                Text(recorder.result.rawValue)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                timeControlButton
+                newGameButton
+            }
+            .font(.body.weight(.semibold))
+            .controlSize(.large)
+            if session.isConnected {
+                Text("Or set up the pieces for a new game.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+        .background(.background.secondary, in: .rect(cornerRadius: 24))
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+
+    private var timeControlButton: some View {
+        Button {
+            if recorder.isOver {
+                recorder.reset()
+            }
+            isShowingTimeControl = true
+        } label: {
+            Label(recorder.clock.timeControl.label, systemImage: "timer")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+    }
+
+    private var newGameButton: some View {
+        Button {
+            recorder.reset()
+            isShowingClock = true
+        } label: {
+            Label("New Game", systemImage: "play.fill")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
     }
 }
 

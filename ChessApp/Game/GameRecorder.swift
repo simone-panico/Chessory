@@ -7,12 +7,18 @@ import SwiftData
 @MainActor
 @Observable
 final class GameRecorder {
+    private enum Ending {
+        case resigned(PieceColor)
+        case drawAgreed
+    }
+
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
     var tags = PGNTags(event: "Casual game", date: GameRecorder.today())
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
+    private var ending: Ending?
 
     var sanMoves: [String] { game.sanMoves }
     var isEmpty: Bool { game.plies.isEmpty && clock.phase == .idle }
@@ -22,7 +28,30 @@ final class GameRecorder {
         if let loser = clock.flagged {
             return loser == .white ? .blackWins : .whiteWins
         }
-        return game.result
+        switch ending {
+        case .resigned(let side): return side == .white ? .blackWins : .whiteWins
+        case .drawAgreed: return .draw
+        case nil: return game.result
+        }
+    }
+
+    var isOver: Bool { result != .ongoing }
+
+    var summary: String? {
+        if let loser = clock.flagged {
+            return "\(loser.opponent.name) wins on time"
+        }
+        switch ending {
+        case .resigned(let side): return "\(side.name) resigned, \(side.opponent.name) wins"
+        case .drawAgreed: return "Draw agreed"
+        case nil: break
+        }
+        switch game.result {
+        case .whiteWins: return "Checkmate, White wins"
+        case .blackWins: return "Checkmate, Black wins"
+        case .draw: return "Stalemate"
+        case .ongoing: return nil
+        }
     }
 
     var pgn: String {
@@ -37,7 +66,7 @@ final class GameRecorder {
     }
 
     func observe(_ position: Position) {
-        guard clock.flagged == nil else {
+        guard !isOver else {
             if position == game.start.position {
                 reset()
             }
@@ -48,9 +77,19 @@ final class GameRecorder {
         if played {
             clocks.append(clock.remaining(for: game.state.sideToMove.opponent))
         }
-        if game.result != .ongoing {
+        if isOver {
             clock.pause()
         }
+    }
+
+    func resign(_ side: PieceColor) {
+        ending = .resigned(side)
+        clock.pause()
+    }
+
+    func agreeDraw() {
+        ending = .drawAgreed
+        clock.pause()
     }
 
     func startClock() {
@@ -66,10 +105,8 @@ final class GameRecorder {
     }
 
     func save(in context: ModelContext) {
-        guard !game.plies.isEmpty else { return }
-        let id = id
-        let existing = try? context.fetch(FetchDescriptor<SavedGame>(predicate: #Predicate { $0.id == id })).first
-        let saved = existing ?? SavedGame(id: id)
+        guard !isSaved, !game.plies.isEmpty else { return }
+        let saved = SavedGame(id: id)
         saved.result = result
         saved.isTimeForfeit = clock.flagged != nil
         saved.timeControl = isTimed ? clock.timeControl : nil
@@ -81,9 +118,7 @@ final class GameRecorder {
     }
 
     func end(in context: ModelContext) {
-        if !isSaved {
-            save(in: context)
-        }
+        save(in: context)
         reset()
     }
 
@@ -91,6 +126,7 @@ final class GameRecorder {
         game.reset()
         clocks.removeAll()
         clock.reset()
+        ending = nil
         tags.date = Self.today()
         id = UUID()
         isSaved = false
