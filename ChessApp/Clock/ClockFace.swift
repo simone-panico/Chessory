@@ -2,50 +2,67 @@ import ChessnutProtocol
 import SwiftUI
 
 struct ClockFace: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let side: PieceColor
     let remaining: Duration
     let phase: ChessClock.Phase
     let caption: String?
+    var isFlipped = false
     @State private var isPulsing = false
 
     private var isLowTime: Bool {
         phase == .running(side) && remaining < .seconds(10)
     }
 
-    private var background: AnyShapeStyle {
+    private var tint: Color {
         switch phase {
-        case .flagged(side): AnyShapeStyle(.red.opacity(0.25))
-        case .running(side) where isLowTime: AnyShapeStyle(.clear)
-        case .running(side): AnyShapeStyle(.tint.opacity(0.25))
-        case .paused(side): AnyShapeStyle(.tint.opacity(0.1))
-        default: AnyShapeStyle(.fill.tertiary)
+        case .flagged(side): .red.opacity(0.3)
+        case .running(side) where isLowTime: .red.opacity(0.3)
+        case .running(side): .accentColor.opacity(0.3)
+        case .paused(side): .accentColor.opacity(0.12)
+        default: .clear
         }
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(remaining.clockText)
-                .font(.system(size: 120, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(remaining < .seconds(10) ? Color.red : Color.primary)
-            Text(caption ?? "")
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.secondary)
-                .contentTransition(.opacity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            if isLowTime {
-                Color.red.opacity(0.5)
-                    .opacity(isPulsing ? 1 : 0.3)
+        GeometryReader { geometry in
+            let isCompact = geometry.size.height < 240
+
+            VStack(spacing: 8) {
+                Text(remaining.clockText)
+                    .font(.system(size: min(120, geometry.size.height * 0.36), weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundStyle(remaining < .seconds(10) ? Color.red : Color.primary)
+                    .contentTransition(.identity)
+                Text(caption ?? "")
+                    .font(isCompact ? .subheadline.weight(.medium) : .title3.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .contentTransition(.opacity)
             }
+            .padding(.horizontal, 24)
+            .padding(.vertical, isCompact ? 12 : 24)
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .rotationEffect(.degrees(isFlipped ? 180 : 0))
         }
-        .background(background)
-        .contentShape(.rect)
-        .onChange(of: isLowTime, initial: true) { _, isLowTime in
-            if isLowTime {
+        .background {
+            let shape = ConcentricRectangle(corners: .concentric(minimum: 32))
+            if reduceTransparency {
+                shape.fill(Color(.secondarySystemBackground))
+                    .overlay { shape.fill(tint) }
+            } else {
+                shape.fill(.clear)
+                    .glassEffect(.regular.tint(tint), in: shape)
+            }
+            shape.fill(.red.opacity(isPulsing ? 0.18 : 0))
+        }
+        .contentShape(ConcentricRectangle(corners: .concentric(minimum: 32)))
+        .onChange(of: isLowTime && !reduceMotion, initial: true) { _, shouldPulse in
+            if shouldPulse {
                 withAnimation(.easeInOut(duration: 0.5).repeatForever()) {
                     isPulsing = true
                 }
@@ -103,7 +120,7 @@ extension Duration {
 
 #Preview {
     VStack(spacing: 2) {
-        ClockFace(side: .black, remaining: .seconds(183), phase: .idle, caption: "Tap to start")
+        ClockFace(side: .black, remaining: .seconds(183), phase: .idle, caption: "Tap to start", isFlipped: true)
         ClockFace(side: .white, remaining: .seconds(7.4), phase: .flagged(.white), caption: "Black wins on time")
     }
 }
