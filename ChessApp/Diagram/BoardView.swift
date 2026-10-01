@@ -6,17 +6,42 @@ struct BoardView: View {
     let state: GameState
     let lastMove: Move?
     let isFlipped: Bool
+    let onMove: ((Move) -> Void)?
     @State private var pieces: [BoardPiece]
+    @State private var selection: Square?
+    @State private var drag: Drag?
+    @State private var promotions: [Move] = []
 
-    init(state: GameState, lastMove: Move? = nil, isFlipped: Bool = false) {
+    private struct Drag {
+        let from: Square
+        var location: CGPoint
+    }
+
+    init(state: GameState, lastMove: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
         self.state = state
         self.lastMove = lastMove
         self.isFlipped = isFlipped
+        self.onMove = onMove
         _pieces = State(initialValue: [BoardPiece](state.position))
     }
 
     private var checkedKing: Square? {
         state.isInCheck ? state.position.king(of: state.sideToMove) : nil
+    }
+
+    private var targets: Set<Square> {
+        guard let selection else { return [] }
+        return Set(state.legalMoves.filter { $0.from == selection }.map(\.to))
+    }
+
+    private var isPromoting: Binding<Bool> {
+        Binding {
+            !promotions.isEmpty
+        } set: {
+            if !$0 {
+                promotions = []
+            }
+        }
     }
 
     var body: some View {
@@ -28,34 +53,108 @@ struct BoardView: View {
                         .position(center(of: square, size: size))
                 }
                 ForEach(pieces) { piece in
+                    let dragLocation = piece.square == drag?.from ? drag?.location : nil
                     Image(piece.piece.assetName)
                         .resizable()
                         .frame(width: size, height: size)
-                        .position(center(of: piece.square, size: size))
+                        .position(dragLocation ?? center(of: piece.square, size: size))
+                        .zIndex(dragLocation == nil ? 0 : 1)
                         .transition(.opacity)
+                }
+                ForEach(Array(targets), id: \.self) { square in
+                    hint(on: square, size: size)
+                        .position(center(of: square, size: size))
                 }
                 ForEach(Square.allCases, id: \.self) { square in
                     coordinates(of: square, size: size)
                         .position(center(of: square, size: size))
                 }
             }
+            .contentShape(.rect)
+            .gesture(dragGesture(size: size).exclusively(before: tapGesture(size: size)), isEnabled: onMove != nil)
         }
         .aspectRatio(1, contentMode: .fit)
         .layoutPriority(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Chess board")
         .onChange(of: state.position) { _, position in
+            selection = nil
             withAnimation(.snappy(duration: 0.2)) {
                 pieces = pieces.moved(to: position)
             }
         }
+        .confirmationDialog("Promote to", isPresented: isPromoting, titleVisibility: .visible) {
+            ForEach(promotions, id: \.self) { move in
+                if let promotion = move.promotion {
+                    Button(promotion.name) {
+                        onMove?(move)
+                    }
+                }
+            }
+        }
+    }
+
+    private func tapGesture(size: CGFloat) -> some Gesture {
+        SpatialTapGesture().onEnded { value in
+            guard let square = square(at: value.location, size: size) else { return }
+            let candidates = selection.map { moves(from: $0, to: square) } ?? []
+            if candidates.isEmpty {
+                selection = square != selection && isMovable(square) ? square : nil
+            } else {
+                play(candidates)
+            }
+        }
+    }
+
+    private func dragGesture(size: CGFloat) -> some Gesture {
+        DragGesture()
+            .onChanged { value in
+                if drag == nil {
+                    guard let from = square(at: value.startLocation, size: size), isMovable(from) else { return }
+                    selection = from
+                    drag = Drag(from: from, location: value.location)
+                } else {
+                    drag?.location = value.location
+                }
+            }
+            .onEnded { value in
+                guard let from = drag?.from else { return }
+                let candidates = square(at: value.location, size: size).map { moves(from: from, to: $0) } ?? []
+                if candidates.count == 1 {
+                    pieces = pieces.moved(to: state.applying(candidates[0]).position)
+                    drag = nil
+                } else {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        drag = nil
+                    }
+                }
+                play(candidates)
+            }
+    }
+
+    private func play(_ candidates: [Move]) {
+        guard !candidates.isEmpty else { return }
+        selection = nil
+        if candidates.count == 1 {
+            onMove?(candidates[0])
+        } else {
+            promotions = candidates
+        }
+    }
+
+    private func moves(from: Square, to: Square) -> [Move] {
+        state.legalMoves.filter { $0.from == from && $0.to == to }
+    }
+
+    private func isMovable(_ square: Square) -> Bool {
+        state.position[square]?.color == state.sideToMove
     }
 
     private func squareView(_ square: Square, size: CGFloat) -> some View {
         Rectangle()
             .fill(square.isLight ? Color.boardLight : .boardDark)
             .overlay {
-                if square == lastMove?.from || square == lastMove?.to {
+                if square == selection || square == lastMove?.from || square == lastMove?.to {
                     Color.lastMove
                 }
             }
@@ -65,6 +164,19 @@ struct BoardView: View {
                 }
             }
             .frame(width: size, height: size)
+    }
+
+    @ViewBuilder
+    private func hint(on square: Square, size: CGFloat) -> some View {
+        if state.position[square] == nil {
+            Circle()
+                .fill(Color.hint)
+                .frame(width: size * 0.3, height: size * 0.3)
+        } else {
+            Circle()
+                .strokeBorder(Color.hint, lineWidth: size * 0.08)
+                .frame(width: size, height: size)
+        }
     }
 
     private func coordinates(of square: Square, size: CGFloat) -> some View {
@@ -100,6 +212,13 @@ struct BoardView: View {
         let (column, row) = cell(of: square)
         return CGPoint(x: (CGFloat(column) + 0.5) * size, y: (CGFloat(row) + 0.5) * size)
     }
+
+    private func square(at point: CGPoint, size: CGFloat) -> Square? {
+        let column = Int((point.x / size).rounded(.down))
+        let row = Int((point.y / size).rounded(.down))
+        guard (0..<8).contains(column), (0..<8).contains(row) else { return nil }
+        return Square(rawValue: isFlipped ? (7 - row) * 8 + 7 - column : row * 8 + column)
+    }
 }
 
 private extension Square {
@@ -108,13 +227,29 @@ private extension Square {
     }
 }
 
+private extension PieceKind {
+    var name: LocalizedStringKey {
+        switch self {
+        case .pawn: "Pawn"
+        case .knight: "Knight"
+        case .bishop: "Bishop"
+        case .rook: "Rook"
+        case .queen: "Queen"
+        case .king: "King"
+        }
+    }
+}
+
 private extension Color {
     static let boardLight = Color(red: 238 / 255, green: 238 / 255, blue: 210 / 255)
     static let boardDark = Color(red: 118 / 255, green: 150 / 255, blue: 86 / 255)
     static let lastMove = Color(red: 1, green: 1, blue: 0.2).opacity(0.5)
+    static let hint = Color.black.opacity(0.15)
 }
 
 #Preview {
-    let game = Game(san: ["e4", "f6", "Qh5+"])
-    BoardView(state: game.state, lastMove: game.plies.last?.move)
+    @Previewable @State var game = Game(san: ["e4", "f6", "Qh5+"])
+    BoardView(state: game.state, lastMove: game.plies.last?.move) {
+        game.play($0)
+    }
 }
