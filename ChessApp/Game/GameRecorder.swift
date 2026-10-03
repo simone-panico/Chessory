@@ -123,9 +123,6 @@ final class GameRecorder {
 
     @discardableResult
     func tap(_ side: PieceColor) -> PressBlock? {
-        if mode == .board, clock.phase == .idle {
-            return startClock()
-        }
         guard clock.phase == .idle || clock.phase == .running(side) else { return nil }
         if let block = pressBlock(for: side) {
             return block
