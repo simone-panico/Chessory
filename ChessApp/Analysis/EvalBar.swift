@@ -1,0 +1,51 @@
+import ChessRules
+import StockfishEngine
+import SwiftUI
+
+struct EvalBar: View {
+    let score: Evaluation.Score?
+    let state: GameState
+
+    private var advantage: Double {
+        switch state.result {
+        case .whiteWins: 1
+        case .blackWins: -1
+        case .draw: 0
+        case .ongoing: score?.winChance ?? 0
+        }
+    }
+
+    private var label: String? {
+        state.result == .ongoing ? score?.text : state.result.rawValue
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.white
+                .frame(width: proxy.size.width * (1 + advantage) / 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color.evalBlack)
+        .overlay(alignment: advantage >= 0 ? .leading : .trailing) {
+            if let label {
+                Text(label)
+                    .font(.caption.bold())
+                    .monospacedDigit()
+                    .foregroundStyle(advantage >= 0 ? Color.evalBlack : .white)
+                    .padding(.horizontal, 8)
+            }
+        }
+        .overlay(alignment: .top) {
+            Divider()
+        }
+        .frame(height: 22)
+        .animation(.easeInOut(duration: 0.3), value: advantage)
+        .accessibilityElement()
+        .accessibilityLabel("Evaluation")
+        .accessibilityValue(label ?? "")
+    }
+}
+
+private extension Color {
+    static let evalBlack = Color(white: 0.2)
+}

@@ -9,6 +9,10 @@ final class EngineAnalysis {
     private var latest: EngineLine?
     @ObservationIgnored private let engine = Engine()
 
+    var score: Evaluation.Score? {
+        latest?.score
+    }
+
     func line(at state: GameState) -> EngineLine? {
         latest?.state == state ? latest : nil
     }

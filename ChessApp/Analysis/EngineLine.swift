@@ -37,6 +37,13 @@ extension Evaluation.Score {
         }
     }
 
+    var winChance: Double {
+        switch self {
+        case .centipawns(let value): 2 / (1 + exp(-0.00368208 * Double(value))) - 1
+        case .mate(in: let moves): moves > 0 ? 1 : -1
+        }
+    }
+
     fileprivate var flipped: Self {
         switch self {
         case .centipawns(let value): .centipawns(-value)

@@ -61,8 +61,9 @@ struct GameDetailView: View {
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
         return VStack(spacing: 0) {
-            if analysis != nil {
+            if let analysis {
                 EngineLineView(line: engineLine, state: state)
+                EvalBar(score: analysis.score, state: state)
             }
             BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
                 play(move, replay: replay)

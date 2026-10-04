@@ -1,5 +1,4 @@
 import ChessRules
-import StockfishEngine
 import SwiftUI
 
 struct EngineLineView: View {
@@ -7,18 +6,21 @@ struct EngineLineView: View {
     let state: GameState
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if let line {
-                Text(line.score.text)
-                    .font(.headline)
-                    .frame(minWidth: 56, alignment: .leading)
-                Text("\(Text(line.plies[0].san).bold()) \(line.plies.dropFirst().map(\.san).joined(separator: " "))")
+                Text(line.plies[0].san)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Color.arrow, in: .capsule)
+                Text(line.plies.dropFirst().map(\.san).joined(separator: " "))
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Text("Depth \(line.depth)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.tertiary)
             } else if state.isCheckmate {
                 Text("Checkmate")
             } else if state.isStalemate {
@@ -29,9 +31,9 @@ struct EngineLineView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .font(.subheadline)
         .monospacedDigit()
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .padding(.horizontal)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
