@@ -1,3 +1,4 @@
+import ChessRules
 import ChessnutProtocol
 import SwiftUI
 
@@ -23,20 +24,20 @@ struct FullScreenClockView: View {
     var body: some View {
         GeometryReader { geometry in
             let availableHeight = max(0, geometry.size.height - 40)
-            let blackHeight = availableHeight * blackShare
+            let topHeight = availableHeight * topShare
 
             ZStack(alignment: .top) {
                 TimelineView(.animation(minimumInterval: 0.1, paused: !clock.isRunning)) { _ in
                     VStack(spacing: 16) {
-                        half(.black)
-                            .frame(height: blackHeight)
-                        half(.white)
-                            .frame(height: availableHeight - blackHeight)
+                        half(clock.topSide)
+                            .frame(height: topHeight)
+                        half(clock.topSide.opponent)
+                            .frame(height: availableHeight - topHeight)
                     }
                     .padding(12)
                 }
                 controls
-                    .position(x: geometry.size.width / 2, y: blackHeight + 20)
+                    .position(x: geometry.size.width / 2, y: topHeight + 20)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86), value: clock.phase)
         }
@@ -69,11 +70,11 @@ struct FullScreenClockView: View {
         }
     }
 
-    private var blackShare: CGFloat {
+    private var topShare: CGFloat {
         guard !reduceMotion else { return 0.5 }
         switch clock.phase {
-        case .running(.black): return 0.57
-        case .running(.white): return 0.43
+        case .running(clock.topSide): return 0.57
+        case .running: return 0.43
         default: return 0.5
         }
     }
@@ -100,7 +101,7 @@ struct FullScreenClockView: View {
     }
 
     private func half(_ side: PieceColor) -> some View {
-        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption(for: side), isFlipped: side == .black)
+        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption(for: side), isFlipped: side == clock.topSide)
             .onTapGesture {
                 press(side)
             }

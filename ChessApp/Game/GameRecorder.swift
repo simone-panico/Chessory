@@ -123,13 +123,22 @@ final class GameRecorder {
 
     @discardableResult
     func tap(_ side: PieceColor) -> PressBlock? {
-        guard clock.phase == .idle || clock.phase == .running(side) else { return nil }
+        if clock.phase == .idle {
+            let mover = game.state.sideToMove
+            if let block = startClock() {
+                return block
+            }
+            if side == mover {
+                clock.swapSides()
+            }
+            return nil
+        }
+        guard clock.phase == .running(side) else { return nil }
         if let block = pressBlock(for: side) {
             return block
         }
-        let wasRunning = clock.isRunning
         clock.tap(side)
-        if wasRunning, game.state.sideToMove == side.opponent, !clocks.isEmpty {
+        if game.state.sideToMove == side.opponent, !clocks.isEmpty {
             clocks[clocks.count - 1] = clock.remaining(for: side)
         }
         observe(boardPosition)
