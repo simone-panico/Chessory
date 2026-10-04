@@ -5,6 +5,7 @@ import SwiftUI
 struct BoardView: View {
     let state: GameState
     let lastMove: Move?
+    let arrow: Move?
     let isFlipped: Bool
     let onMove: ((Move) -> Void)?
     @State private var pieces: [BoardPiece]
@@ -17,9 +18,10 @@ struct BoardView: View {
         var location: CGPoint
     }
 
-    init(state: GameState, lastMove: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
+    init(state: GameState, lastMove: Move? = nil, arrow: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
         self.state = state
         self.lastMove = lastMove
+        self.arrow = arrow
         self.isFlipped = isFlipped
         self.onMove = onMove
         _pieces = State(initialValue: [BoardPiece](state.position))
@@ -60,6 +62,10 @@ struct BoardView: View {
                         .position(dragLocation ?? center(of: piece.square, size: size))
                         .zIndex(dragLocation == nil ? 0 : 1)
                         .transition(.opacity)
+                }
+                if let arrow {
+                    BoardArrow(points: arrowPoints(for: arrow, size: size), width: size * 0.24)
+                        .fill(Color.arrow)
                 }
                 ForEach(Array(targets), id: \.self) { square in
                     hint(on: square, size: size)
@@ -208,6 +214,16 @@ struct BoardView: View {
         return isFlipped ? (7 - column, 7 - row) : (column, row)
     }
 
+    private func arrowPoints(for move: Move, size: CGFloat) -> [CGPoint] {
+        let from = center(of: move.from, size: size)
+        let to = center(of: move.to, size: size)
+        switch (abs(move.to.file.rawValue - move.from.file.rawValue), abs(move.to.rank.rawValue - move.from.rank.rawValue)) {
+        case (2, 1): return [from, CGPoint(x: to.x, y: from.y), to]
+        case (1, 2): return [from, CGPoint(x: from.x, y: to.y), to]
+        default: return [from, to]
+        }
+    }
+
     private func center(of square: Square, size: CGFloat) -> CGPoint {
         let (column, row) = cell(of: square)
         return CGPoint(x: (CGFloat(column) + 0.5) * size, y: (CGFloat(row) + 0.5) * size)
@@ -245,6 +261,7 @@ private extension Color {
     static let boardDark = Color(red: 118 / 255, green: 150 / 255, blue: 86 / 255)
     static let lastMove = Color(red: 1, green: 1, blue: 0.2).opacity(0.5)
     static let hint = Color.black.opacity(0.15)
+    static let arrow = Color(red: 1, green: 0.67, blue: 0).opacity(0.8)
 }
 
 #Preview {

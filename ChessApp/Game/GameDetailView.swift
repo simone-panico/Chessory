@@ -4,6 +4,7 @@ import SwiftUI
 struct GameDetailView: View {
     let game: SavedGame
     @State private var replay: Game?
+    @State private var analysis: EngineAnalysis?
     @State private var ply = 0
     @State private var exploration: Game?
     @State private var isFlipped = false
@@ -48,14 +49,22 @@ struct GameDetailView: View {
             let replay = Game(san: game.moves)
             ply = replay.plies.count
             self.replay = replay
+            if game.result != .ongoing {
+                analysis = EngineAnalysis()
+            }
         }
     }
 
     private func board(_ replay: Game) -> some View {
         let line = exploration ?? replay
         let current = ply == 0 ? nil : line.plies[ply - 1]
+        let state = current?.state ?? line.start
+        let engineLine = analysis?.line(at: state)
         return VStack(spacing: 0) {
-            BoardView(state: current?.state ?? line.start, lastMove: current?.move, isFlipped: isFlipped) { move in
+            if analysis != nil {
+                EngineLineView(line: engineLine, state: state)
+            }
+            BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
                 play(move, replay: replay)
             }
             controls(last: line.plies.count)
@@ -68,6 +77,9 @@ struct GameDetailView: View {
             .disabled(exploration == nil)
         }
         .frame(maxHeight: .infinity)
+        .task(id: state) {
+            await analysis?.analyze(state)
+        }
     }
 
     private func play(_ move: Move, replay: Game) {
