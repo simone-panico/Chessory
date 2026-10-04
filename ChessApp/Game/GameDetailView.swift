@@ -88,6 +88,7 @@ struct GameDetailView: View {
         .task(id: state) {
             await analysis?.analyze(state)
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: state)
     }
 
     private func play(_ move: Move, replay: Game) {
