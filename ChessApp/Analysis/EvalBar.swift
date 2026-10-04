@@ -3,6 +3,8 @@ import StockfishEngine
 import SwiftUI
 
 struct EvalBar: View {
+    static let height: CGFloat = 24
+
     let score: Evaluation.Score?
     let state: GameState
 
@@ -25,7 +27,7 @@ struct EvalBar: View {
                 .frame(width: proxy.size.width * (1 + advantage) / 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.evalBlack)
+        .background(Color.evalBlack, ignoresSafeAreaEdges: [])
         .overlay(alignment: advantage >= 0 ? .leading : .trailing) {
             if let label {
                 Text(label)
@@ -35,10 +37,7 @@ struct EvalBar: View {
                     .padding(.horizontal, 8)
             }
         }
-        .overlay(alignment: .top) {
-            Divider()
-        }
-        .frame(height: 22)
+        .frame(height: Self.height)
         .animation(.easeInOut(duration: 0.3), value: advantage)
         .accessibilityElement()
         .accessibilityLabel("Evaluation")

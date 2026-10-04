@@ -28,3 +28,7 @@ struct BoardArrow: Shape {
             .union(head.applying(atTip))
     }
 }
+
+extension Color {
+    static let arrow = Color(red: 1, green: 0.67, blue: 0).opacity(0.8)
+}

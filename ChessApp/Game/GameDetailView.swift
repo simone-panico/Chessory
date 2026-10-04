@@ -1,4 +1,5 @@
 import ChessRules
+import ChessnutProtocol
 import SwiftUI
 
 struct GameDetailView: View {
@@ -8,36 +9,31 @@ struct GameDetailView: View {
     @State private var ply = 0
     @State private var exploration: Game?
     @State private var isFlipped = false
-    @State private var pane = GamePane.board
 
     private var branch: Int? {
         guard let replay, let exploration else { return nil }
         return zip(exploration.plies, replay.plies).prefix { $0.move == $1.move }.count
     }
 
-    private var selectedPly: Binding<Int> {
-        Binding {
-            min(ply, branch ?? ply)
-        } set: {
-            ply = $0
-            exploration = nil
-            pane = .board
-        }
+    private var gamePly: Int {
+        min(ply, branch ?? ply)
+    }
+
+    private var subtitle: String {
+        let date = game.date.formatted(.dateTime.day().month().year().hour().minute())
+        return game.timeControl.map { "\(date) · \($0.label)" } ?? date
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack {
             if let replay {
-                GamePanePicker(selection: $pane)
-                switch pane {
-                case .board:
-                    board(replay)
-                case .moves:
-                    MoveList(moves: replay.sanMoves, clocks: game.clocks, result: game.result, selection: selectedPly)
-                }
+                content(replay)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(game.title)
+        .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             Button("Flip board", systemImage: "arrow.up.arrow.down") {
@@ -55,29 +51,40 @@ struct GameDetailView: View {
         }
     }
 
-    private func board(_ replay: Game) -> some View {
+    private func content(_ replay: Game) -> some View {
         let line = exploration ?? replay
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
-        return VStack(spacing: 0) {
-            if let analysis {
-                EngineLineView(line: engineLine, state: state)
-                EvalBar(score: analysis.score, state: state)
+        return GeometryReader { proxy in
+            let isWide = proxy.size.width > proxy.size.height
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
+                    play(move, replay: replay)
+                }
+                .padding(.top, analysis == nil ? 0 : EvalBar.height)
+                .overlay(alignment: .top) {
+                    if let analysis {
+                        EvalBar(score: analysis.score, state: state)
+                    }
+                }
+                .layoutPriority(1)
+                VStack(spacing: 12) {
+                    ViewThatFits(in: .horizontal) {
+                        clocks(sideToMove: state.sideToMove, showsNames: true)
+                        clocks(sideToMove: state.sideToMove, showsNames: false)
+                    }
+                    if analysis != nil {
+                        EngineLineView(line: engineLine, state: state)
+                            .card()
+                    }
+                    Spacer(minLength: 0)
+                    controls(line)
+                }
+                .padding()
             }
-            BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
-                play(move, replay: replay)
-            }
-            controls(last: line.plies.count)
-            Button("Back to game", systemImage: "arrow.uturn.backward") {
-                ply = min(ply, branch ?? ply)
-                exploration = nil
-            }
-            .buttonStyle(.glassProminent)
-            .opacity(exploration == nil ? 0 : 1)
-            .disabled(exploration == nil)
         }
-        .frame(maxHeight: .infinity)
         .task(id: state) {
             await analysis?.analyze(state)
         }
@@ -93,16 +100,90 @@ struct GameDetailView: View {
         exploration = replay.plies.starts(with: line.plies) ? nil : line
     }
 
-    private func controls(last: Int) -> some View {
+    private func clocks(sideToMove: PieceColor, showsNames: Bool) -> some View {
         HStack(spacing: 12) {
+            clock(.white, isActive: sideToMove == .white, showsName: showsNames)
+            clock(.black, isActive: sideToMove == .black, showsName: showsNames)
+        }
+    }
+
+    private func clock(_ side: PieceColor, isActive: Bool, showsName: Bool) -> some View {
+        let remaining = remaining(for: side)
+        return HStack(spacing: 8) {
+            Image(Piece(color: side, kind: .king).assetName)
+                .resizable()
+                .frame(width: 28, height: 28)
+            if showsName {
+                Text(side.name)
+                    .font(.subheadline.weight(.semibold))
+            }
+            if let remaining {
+                Text(remaining.clockText)
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.rounded)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
+        .card(isHighlighted: isActive)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(side.name)
+        .accessibilityValue(remaining?.clockText ?? "")
+    }
+
+    private func remaining(for side: PieceColor) -> Duration? {
+        let clocks = game.clocks
+        let index = clocks.indices.prefix(gamePly).last { $0.isMultiple(of: 2) == (side == .white) }
+        return index.map { clocks[$0] } ?? game.timeControl?.base
+    }
+
+    private func controls(_ line: Game) -> some View {
+        let last = line.plies.count
+        return HStack(spacing: 6) {
             step("First move", systemImage: "backward.end.fill", to: 0, last: last)
             step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
+            moveIndicator(line)
+                .frame(maxWidth: .infinity)
             step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
             step("Last move", systemImage: "forward.end.fill", to: last, last: last)
         }
+        .fontWeight(.semibold)
         .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
         .controlSize(.large)
-        .padding()
+    }
+
+    @ViewBuilder
+    private func moveIndicator(_ line: Game) -> some View {
+        if exploration == nil {
+            Text(moveTitle(line))
+                .font(.headline)
+                .monospacedDigit()
+                .lineLimit(1)
+        } else {
+            Button {
+                ply = gamePly
+                exploration = nil
+            } label: {
+                Label("Back to game", systemImage: "arrow.uturn.backward")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.regular)
+        }
+    }
+
+    private func moveTitle(_ line: Game) -> String {
+        guard ply > 0 else { return "Start" }
+        let san = line.plies[ply - 1].san
+        let number = (ply + 1) / 2
+        return ply.isMultiple(of: 2) ? "\(number)... \(san)" : "\(number). \(san)"
     }
 
     private func step(_ title: String, systemImage: String, to target: Int, last: Int) -> some View {
@@ -111,8 +192,22 @@ struct GameDetailView: View {
         } label: {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
-                .frame(maxWidth: .infinity)
+                .frame(width: 18, height: 18)
         }
         .disabled(!(0...last).contains(target) || target == ply)
+    }
+}
+
+private extension View {
+    func card(isHighlighted: Bool = false) -> some View {
+        padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+            .overlay {
+                if isHighlighted {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(.tint, lineWidth: 2)
+                }
+            }
     }
 }

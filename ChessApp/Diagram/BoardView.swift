@@ -261,7 +261,6 @@ private extension Color {
     static let boardDark = Color(red: 118 / 255, green: 150 / 255, blue: 86 / 255)
     static let lastMove = Color(red: 1, green: 1, blue: 0.2).opacity(0.5)
     static let hint = Color.black.opacity(0.15)
-    static let arrow = Color(red: 1, green: 0.67, blue: 0).opacity(0.8)
 }
 
 #Preview {
