@@ -105,6 +105,7 @@
 			packageReferences = (
 				235256DB3061B4F10040B94E /* XCRemoteSwiftPackageReference "ChessnutKit" */,
 				C0DE0000000000000000A002 /* XCLocalSwiftPackageReference "Packages/ChessRules" */,
+				23826AF930728A3900C9BD36 /* XCLocalSwiftPackageReference "Packages/StockfishEngine" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -389,6 +390,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		23826AF930728A3900C9BD36 /* XCLocalSwiftPackageReference "Packages/StockfishEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/StockfishEngine;
+		};
 		C0DE0000000000000000A002 /* XCLocalSwiftPackageReference "Packages/ChessRules" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ChessRules;
