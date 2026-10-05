@@ -16,8 +16,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "000000000000000100000000"
-               BuildableName = "ChessApp.app"
-               ReferencedContainer = "container:ChessApp.xcodeproj">
+               BuildableName = "Chessory.app"
+               ReferencedContainer = "container:Chessory.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -71,8 +71,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
-            BuildableName = "ChessApp.app"
-            ReferencedContainer = "container:ChessApp.xcodeproj">
+            BuildableName = "Chessory.app"
+            ReferencedContainer = "container:Chessory.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -87,8 +87,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
-            BuildableName = "ChessApp.app"
-            ReferencedContainer = "container:ChessApp.xcodeproj">
+            BuildableName = "Chessory.app"
+            ReferencedContainer = "container:Chessory.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
