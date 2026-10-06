@@ -13,13 +13,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		000000000000000000000120 /* ChessApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChessApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000120 /* Chessory.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chessory.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		000000000000000000000010 /* ChessApp */ = {
+		000000000000000000000010 /* Chessory */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ChessApp;
+			path = Chessory;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -39,7 +39,7 @@
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000010 /* ChessApp */,
+				000000000000000000000010 /* Chessory */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,7 +47,7 @@
 		000000000000000000000020 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000120 /* ChessApp.app */,
+				000000000000000000000120 /* Chessory.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,9 +55,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		000000000000000100000000 /* ChessApp */ = {
+		000000000000000100000000 /* Chessory */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 000000000000000110000000 /* Build configuration list for PBXNativeTarget "ChessApp" */;
+			buildConfigurationList = 000000000000000110000000 /* Build configuration list for PBXNativeTarget "Chessory" */;
 			buildPhases = (
 				000000000000000120000000 /* Sources */,
 				000000000000000130000000 /* Frameworks */,
@@ -66,16 +66,16 @@
 			buildRules = (
 			);
 			fileSystemSynchronizedGroups = (
-				000000000000000000000010 /* ChessApp */,
+				000000000000000000000010 /* Chessory */,
 			);
-			name = ChessApp;
+			name = Chessory;
 			packageProductDependencies = (
 				235256DC3061B4F10040B94E /* ChessnutKit */,
 				235256DE3061B4F10040B94E /* ChessnutProtocol */,
 				C0DE0000000000000000A003 /* ChessRules */,
 			);
-			productName = MyApp;
-			productReference = 000000000000000000000120 /* ChessApp.app */;
+			productName = Chessory;
+			productReference = 000000000000000000000120 /* Chessory.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -93,7 +93,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 000000000000000010000000 /* Build configuration list for PBXProject "ChessApp" */;
+			buildConfigurationList = 000000000000000010000000 /* Build configuration list for PBXProject "Chessory" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -111,7 +111,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				000000000000000100000000 /* ChessApp */,
+				000000000000000100000000 /* Chessory */,
 			);
 		};
 /* End PBXProject section */
@@ -133,7 +133,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		000000000000000011000000 /* Debug configuration for PBXProject "ChessApp" */ = {
+		000000000000000011000000 /* Debug configuration for PBXProject "Chessory" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -204,7 +204,7 @@
 			};
 			name = Debug;
 		};
-		000000000000000012000000 /* Release configuration for PBXProject "ChessApp" */ = {
+		000000000000000012000000 /* Release configuration for PBXProject "Chessory" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -267,7 +267,7 @@
 			};
 			name = Release;
 		};
-		000000000000000111000000 /* Debug configuration for PBXNativeTarget "ChessApp" */ = {
+		000000000000000111000000 /* Debug configuration for PBXNativeTarget "Chessory" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
@@ -287,7 +287,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "ChessApp uses Bluetooth to connect to your Chessnut board.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Chessory uses Bluetooth to connect to your Chessnut board.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -301,7 +301,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.ChessApp;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.Chessory;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -317,7 +317,7 @@
 			};
 			name = Debug;
 		};
-		000000000000000112000000 /* Release configuration for PBXNativeTarget "ChessApp" */ = {
+		000000000000000112000000 /* Release configuration for PBXNativeTarget "Chessory" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
@@ -337,7 +337,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "ChessApp uses Bluetooth to connect to your Chessnut board.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Chessory uses Bluetooth to connect to your Chessnut board.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -351,7 +351,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.ChessApp;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.Chessory;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -370,19 +370,19 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		000000000000000010000000 /* Build configuration list for PBXProject "ChessApp" */ = {
+		000000000000000010000000 /* Build configuration list for PBXProject "Chessory" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				000000000000000011000000 /* Debug configuration for PBXProject "ChessApp" */,
-				000000000000000012000000 /* Release configuration for PBXProject "ChessApp" */,
+				000000000000000011000000 /* Debug configuration for PBXProject "Chessory" */,
+				000000000000000012000000 /* Release configuration for PBXProject "Chessory" */,
 			);
 			defaultConfigurationName = Release;
 		};
-		000000000000000110000000 /* Build configuration list for PBXNativeTarget "ChessApp" */ = {
+		000000000000000110000000 /* Build configuration list for PBXNativeTarget "Chessory" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				000000000000000111000000 /* Debug configuration for PBXNativeTarget "ChessApp" */,
-				000000000000000112000000 /* Release configuration for PBXNativeTarget "ChessApp" */,
+				000000000000000111000000 /* Debug configuration for PBXNativeTarget "Chessory" */,
+				000000000000000112000000 /* Release configuration for PBXNativeTarget "Chessory" */,
 			);
 			defaultConfigurationName = Release;
 		};
