@@ -1,0 +1,53 @@
+import ChessRules
+import ChessnutProtocol
+import Foundation
+import StockfishEngine
+
+struct EngineLine {
+    let state: GameState
+    let depth: Int
+    let score: Evaluation.Score
+    let plies: [Game.Ply]
+
+    init?(_ evaluation: Evaluation, at state: GameState) {
+        var line = Game(start: state)
+        for uci in evaluation.principalVariation {
+            guard let move = line.state.legalMoves.first(where: { $0.uci == uci }) else { break }
+            line.play(move)
+        }
+        guard !line.plies.isEmpty else { return nil }
+        self.state = state
+        depth = evaluation.depth
+        score = state.sideToMove == .white ? evaluation.score : evaluation.score.flipped
+        plies = line.plies
+    }
+
+    var bestMove: Move {
+        plies[0].move
+    }
+}
+
+extension Evaluation.Score {
+    var text: String {
+        switch self {
+        case .centipawns(let value):
+            (Double(value) / 100).formatted(.number.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))
+        case .mate(in: let moves):
+            "#\(moves)"
+        }
+    }
+
+    var winChance: Double {
+        switch self {
+        case .centipawns(let value): 2 / (1 + exp(-0.00368208 * Double(value))) - 1
+        case .mate(in: let moves): moves > 0 ? 1 : -1
+        }
+    }
+
+    fileprivate var flipped: Self {
+        switch self {
+        case .centipawns(let value): .centipawns(-value)
+        case .mate(in: let moves): .mate(in: -moves)
+        }
+    }
+}

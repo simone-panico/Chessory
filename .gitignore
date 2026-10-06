@@ -3,3 +3,6 @@ Artifacts/
 xcuserdata/
 Packages/ChessRules/.build/
 Packages/ChessRules/.swiftpm/
+Packages/StockfishEngine/.build/
+Packages/StockfishEngine/.swiftpm/
+Packages/StockfishEngine/Sources/StockfishEngine/Network/*.nnue

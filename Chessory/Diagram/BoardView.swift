@@ -3,8 +3,10 @@ import ChessnutKit
 import SwiftUI
 
 struct BoardView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let state: GameState
     let lastMove: Move?
+    let arrow: Move?
     let isFlipped: Bool
     let onMove: ((Move) -> Void)?
     @State private var pieces: [BoardPiece]
@@ -17,9 +19,16 @@ struct BoardView: View {
         var location: CGPoint
     }
 
-    init(state: GameState, lastMove: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
+    private struct Spin {
+        var angle = 0.0
+        var scale = 1.0
+        var coordinates = 1.0
+    }
+
+    init(state: GameState, lastMove: Move? = nil, arrow: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
         self.state = state
         self.lastMove = lastMove
+        self.arrow = arrow
         self.isFlipped = isFlipped
         self.onMove = onMove
         _pieces = State(initialValue: [BoardPiece](state.position))
@@ -32,6 +41,28 @@ struct BoardView: View {
     private var targets: Set<Square> {
         guard let selection else { return [] }
         return Set(state.legalMoves.filter { $0.from == selection }.map(\.to))
+    }
+
+    private var spinTrigger: Bool? {
+        reduceMotion ? nil : isFlipped
+    }
+
+    @KeyframesBuilder<Spin>
+    private static var spin: some Keyframes<Spin> {
+        KeyframeTrack(\.angle) {
+            MoveKeyframe(-180)
+            LinearKeyframe(0, duration: 0.6, timingCurve: .easeInOut)
+        }
+        KeyframeTrack(\.scale) {
+            LinearKeyframe(0.7, duration: 0.2, timingCurve: .easeInOut)
+            LinearKeyframe(0.7, duration: 0.2)
+            LinearKeyframe(1, duration: 0.2, timingCurve: .easeInOut)
+        }
+        KeyframeTrack(\.coordinates) {
+            MoveKeyframe(0)
+            LinearKeyframe(0, duration: 0.45)
+            LinearKeyframe(1, duration: 0.15)
+        }
     }
 
     private var isPromoting: Binding<Bool> {
@@ -57,18 +88,41 @@ struct BoardView: View {
                     Image(piece.piece.assetName)
                         .resizable()
                         .frame(width: size, height: size)
+                        .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { piece, spin in
+                            piece.rotationEffect(.degrees(-spin.angle))
+                        } keyframes: { _ in
+                            Self.spin
+                        }
                         .position(dragLocation ?? center(of: piece.square, size: size))
                         .zIndex(dragLocation == nil ? 0 : 1)
                         .transition(.opacity)
+                }
+                if let arrow {
+                    BoardArrow(points: arrowPoints(for: arrow, size: size), width: size * 0.24)
+                        .fill(Color.arrow)
                 }
                 ForEach(Array(targets), id: \.self) { square in
                     hint(on: square, size: size)
                         .position(center(of: square, size: size))
                 }
-                ForEach(Square.allCases, id: \.self) { square in
-                    coordinates(of: square, size: size)
-                        .position(center(of: square, size: size))
+                ZStack {
+                    ForEach(Square.allCases, id: \.self) { square in
+                        coordinates(of: square, size: size)
+                            .position(center(of: square, size: size))
+                    }
                 }
+                .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { coordinates, spin in
+                    coordinates.opacity(spin.coordinates)
+                } keyframes: { _ in
+                    Self.spin
+                }
+            }
+            .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { board, spin in
+                board
+                    .rotationEffect(.degrees(spin.angle))
+                    .scaleEffect(spin.scale)
+            } keyframes: { _ in
+                Self.spin
             }
             .contentShape(.rect)
             .gesture(dragGesture(size: size).exclusively(before: tapGesture(size: size)), isEnabled: onMove != nil)
@@ -206,6 +260,16 @@ struct BoardView: View {
         let column = square.file.rawValue
         let row = square.rawValue / 8
         return isFlipped ? (7 - column, 7 - row) : (column, row)
+    }
+
+    private func arrowPoints(for move: Move, size: CGFloat) -> [CGPoint] {
+        let from = center(of: move.from, size: size)
+        let to = center(of: move.to, size: size)
+        switch (abs(move.to.file.rawValue - move.from.file.rawValue), abs(move.to.rank.rawValue - move.from.rank.rawValue)) {
+        case (2, 1): return [from, CGPoint(x: to.x, y: from.y), to]
+        case (1, 2): return [from, CGPoint(x: from.x, y: to.y), to]
+        default: return [from, to]
+        }
     }
 
     private func center(of square: Square, size: CGFloat) -> CGPoint {
