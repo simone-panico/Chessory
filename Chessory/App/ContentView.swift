@@ -18,9 +18,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: session.position) { _, position in
-            if let position {
-                recorder.observe(position)
-            }
+            recorder.observe(position)
         }
         .onChange(of: recorder.result) { _, result in
             if result != .ongoing {

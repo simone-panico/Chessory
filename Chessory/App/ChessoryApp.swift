@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct MyApp: App {
+struct ChessoryApp: App {
     @State private var boardSession = BoardSession()
     @State private var recorder = GameRecorder()
 

@@ -42,6 +42,7 @@ final class ChessClock {
     }
 
     private(set) var phase = Phase.idle
+    private(set) var topSide = PieceColor.black
     private(set) var lowTimeWarning: PieceColor?
     private var times: Times
     private var deadline: ContinuousClock.Instant?
@@ -76,20 +77,18 @@ final class ChessClock {
         run(side)
     }
 
+    func swapSides() {
+        topSide = topSide.opponent
+    }
+
     func tap(_ side: PieceColor) {
-        switch phase {
-        case .idle:
+        guard phase == .running(side) else { return }
+        settle(side)
+        if times[side] == .zero {
+            flag(side)
+        } else {
+            times[side] += timeControl.increment
             run(side.opponent)
-        case .running(side):
-            settle(side)
-            if times[side] == .zero {
-                flag(side)
-            } else {
-                times[side] += timeControl.increment
-                run(side.opponent)
-            }
-        default:
-            break
         }
     }
 

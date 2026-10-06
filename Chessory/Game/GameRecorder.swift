@@ -7,6 +7,17 @@ import SwiftData
 @MainActor
 @Observable
 final class GameRecorder {
+    enum PressBlock {
+        case noMove, boardMismatch
+
+        var hint: String {
+            switch self {
+            case .noMove: "Make your move first"
+            case .boardMismatch: "Board doesn't match the game"
+            }
+        }
+    }
+
     private enum Ending {
         case resigned(PieceColor)
         case drawAgreed
@@ -15,13 +26,16 @@ final class GameRecorder {
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
+    var mode = PlayMode.board
     var tags = PGNTags(event: "Casual game", date: GameRecorder.today())
+    private(set) var boardPosition: Position?
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     private var ending: Ending?
 
     var sanMoves: [String] { game.sanMoves }
     var isEmpty: Bool { game.plies.isEmpty && clock.phase == .idle }
+    var isBoardMissing: Bool { mode == .board && boardPosition == nil }
     private var isTimed: Bool { clock.phase != .idle }
 
     var result: GameResult {
@@ -65,14 +79,19 @@ final class GameRecorder {
         return game.pgn(tags: tags, result: result, clocks: isTimed ? clocks : [])
     }
 
-    func observe(_ position: Position) {
+    func observe(_ position: Position?) {
+        boardPosition = position
+        guard mode == .board, let position else { return }
         guard !isOver else {
             if position == game.start.position {
                 reset()
             }
             return
         }
-        let played = game.observe(position) != nil
+        var next = game
+        let played = next.observe(position) != nil
+        if played, !mayMove(next.state.sideToMove.opponent) { return }
+        game = next
         clocks.removeSubrange((game.plies.count - (played ? 1 : 0))...)
         if played {
             clocks.append(clock.remaining(for: game.state.sideToMove.opponent))
@@ -92,15 +111,56 @@ final class GameRecorder {
         clock.pause()
     }
 
-    func startClock() {
+    @discardableResult
+    func startClock() -> PressBlock? {
+        guard clock.phase == .idle else { return nil }
+        if let block = pressBlock(for: game.state.sideToMove.opponent) {
+            return block
+        }
         clock.start(game.state.sideToMove)
+        return nil
     }
 
-    func tap(_ side: PieceColor) {
-        let wasRunning = clock.phase == .running(side)
+    @discardableResult
+    func tap(_ side: PieceColor) -> PressBlock? {
+        if clock.phase == .idle {
+            let mover = game.state.sideToMove
+            if let block = startClock() {
+                return block
+            }
+            if side == mover {
+                clock.swapSides()
+            }
+            return nil
+        }
+        guard clock.phase == .running(side) else { return nil }
+        if let block = pressBlock(for: side) {
+            return block
+        }
         clock.tap(side)
-        if wasRunning, game.state.sideToMove == side.opponent, !clocks.isEmpty {
+        if game.state.sideToMove == side.opponent, !clocks.isEmpty {
             clocks[clocks.count - 1] = clock.remaining(for: side)
+        }
+        observe(boardPosition)
+        return nil
+    }
+
+    private func pressBlock(for side: PieceColor) -> PressBlock? {
+        guard mode == .board, let boardPosition else { return nil }
+        let state = game.state
+        if boardPosition == state.position {
+            return clock.isRunning && state.sideToMove == side ? .noMove : nil
+        }
+        let isEarlyReply = clock.isRunning && state.sideToMove == side.opponent
+            && state.legalMoves.contains { state.applying($0).position == boardPosition }
+        return isEarlyReply ? nil : .boardMismatch
+    }
+
+    private func mayMove(_ side: PieceColor) -> Bool {
+        switch clock.phase {
+        case .idle: true
+        case .running(let running): running == side
+        case .paused, .flagged: false
         }
     }
 

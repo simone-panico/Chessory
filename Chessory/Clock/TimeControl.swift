@@ -39,6 +39,7 @@ nonisolated struct TimeControl: Hashable, RawRepresentable, Sendable {
         TimeControl(minutes: 1, increment: 0),
         TimeControl(minutes: 3, increment: 0),
         TimeControl(minutes: 3, increment: 2),
+        TimeControl(minutes: 3, increment: 5),
         TimeControl(minutes: 5, increment: 0),
         TimeControl(minutes: 5, increment: 3),
         TimeControl(minutes: 10, increment: 0),
