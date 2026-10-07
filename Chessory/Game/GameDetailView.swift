@@ -83,38 +83,45 @@ struct GameDetailView: View {
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
         let classification = exploration == nil && ply > 0 ? review?.moves[ply - 1].classification : nil
+        let board = BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
+            play(move, replay: replay)
+        }
+        .equatable()
+        .layoutPriority(1)
         return GeometryReader { proxy in
-            let isWide = proxy.size.width > proxy.size.height
-            let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
-                    play(move, replay: replay)
+            if proxy.size.width > proxy.size.height {
+                HStack(spacing: 0) {
+                    board
+                        .padding(.top, isFinished ? EvalBar.height : 0)
+                        .overlay(alignment: .top) {
+                            if isFinished {
+                                EvalBar(score: analysis?.score, state: state)
+                            }
+                        }
+                    VStack(spacing: 12) {
+                        infoCard(current, classification: classification, engineLine: engineLine, state: state)
+                        clocks(sideToMove: state.sideToMove)
+                        Spacer(minLength: 0)
+                        controls(line)
+                    }
+                    .padding()
                 }
-                .equatable()
-                .padding(.top, isFinished ? EvalBar.height : 0)
-                .overlay(alignment: .top) {
+            } else {
+                VStack(spacing: 0) {
                     if isFinished {
                         EvalBar(score: analysis?.score, state: state)
                     }
-                }
-                .layoutPriority(1)
-                VStack(spacing: 12) {
-                    ViewThatFits(in: .horizontal) {
-                        clocks(sideToMove: state.sideToMove, showsNames: true)
-                        clocks(sideToMove: state.sideToMove, showsNames: false)
+                    infoCard(current, classification: classification, engineLine: engineLine, state: state)
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                    board
+                    VStack(spacing: 12) {
+                        clocks(sideToMove: state.sideToMove)
+                        Spacer(minLength: 0)
+                        controls(line)
                     }
-                    if let reviewer {
-                        ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total)) {
-                            Text("Reviewing game")
-                        }
-                        .card()
-                    } else if analysis != nil {
-                        moveCard(current, classification: classification, engineLine: engineLine, state: state)
-                    }
-                    Spacer(minLength: 0)
-                    controls(line)
+                    .padding()
                 }
-                .padding()
             }
         }
         .task(id: analysis == nil ? nil : state) {
@@ -133,6 +140,25 @@ struct GameDetailView: View {
         line.play(move)
         ply += 1
         exploration = replay.plies.starts(with: line.plies) ? nil : line
+    }
+
+    @ViewBuilder
+    private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
+        if let reviewer {
+            ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total)) {
+                Text("Reviewing game")
+            }
+            .card()
+        } else if analysis != nil {
+            moveCard(current, classification: classification, engineLine: engineLine, state: state)
+        }
+    }
+
+    private func clocks(sideToMove: PieceColor) -> some View {
+        ViewThatFits(in: .horizontal) {
+            clocks(sideToMove: sideToMove, showsNames: true)
+            clocks(sideToMove: sideToMove, showsNames: false)
+        }
     }
 
     private func clocks(sideToMove: PieceColor, showsNames: Bool) -> some View {
