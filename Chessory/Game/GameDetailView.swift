@@ -78,11 +78,12 @@ struct GameDetailView: View {
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
         let isAtEnd = exploration == nil && ply == replay.plies.count
+        let classification = exploration == nil && ply > 0 ? review?.moves[ply - 1].classification : nil
         return GeometryReader { proxy in
             let isWide = proxy.size.width > proxy.size.height
             let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
-                BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
+                BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
                     play(move, replay: replay)
                 }
                 .padding(.top, isFinished ? EvalBar.height : 0)
@@ -233,15 +234,10 @@ struct GameDetailView: View {
     @ViewBuilder
     private func moveIndicator(_ line: Game) -> some View {
         if exploration == nil {
-            HStack(spacing: 6) {
-                if ply > 0, let move = review?.moves[ply - 1] {
-                    MoveClassificationBadge(classification: move.classification, size: 20)
-                }
-                Text(moveTitle(line))
-                    .font(.headline)
-                    .monospacedDigit()
-                    .lineLimit(1)
-            }
+            Text(moveTitle(line))
+                .font(.headline)
+                .monospacedDigit()
+                .lineLimit(1)
         } else {
             Button {
                 ply = gamePly
