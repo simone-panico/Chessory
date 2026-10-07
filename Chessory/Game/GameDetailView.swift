@@ -38,7 +38,7 @@ struct GameDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.secondarySystemBackground))
         .navigationTitle(game.title)
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -325,7 +325,7 @@ private extension View {
     func card(isHighlighted: Bool = false) -> some View {
         padding(.horizontal, 14)
             .frame(minHeight: 52)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+            .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 18))
             .overlay {
                 if isHighlighted {
                     RoundedRectangle(cornerRadius: 18)
