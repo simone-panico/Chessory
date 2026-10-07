@@ -145,13 +145,37 @@ struct GameDetailView: View {
     @ViewBuilder
     private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
         if let reviewer {
-            ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total)) {
-                Text("Reviewing game")
+            infoCard("Reviewing game") {
+                ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total))
             }
-            .card()
         } else if analysis != nil {
-            moveCard(current, classification: classification, engineLine: engineLine, state: state)
+            infoCard(cardTitle(current, classification: classification), badge: classification) {
+                EngineLineView(line: engineLine, state: state)
+            }
         }
+    }
+
+    private func infoCard(_ title: String, badge: MoveClassification? = nil, @ViewBuilder detail: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if let badge {
+                    MoveClassificationBadge(classification: badge)
+                }
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .frame(minHeight: 22)
+            detail()
+                .frame(minHeight: 28)
+        }
+        .padding(.vertical, 12)
+        .card()
+    }
+
+    private func cardTitle(_ current: Game.Ply?, classification: MoveClassification?) -> String {
+        guard let current else { return "Starting position" }
+        return classification.map { "\(current.san) \($0.phrase)" } ?? current.san
     }
 
     private func clocks(sideToMove: PieceColor) -> some View {
@@ -200,21 +224,6 @@ struct GameDetailView: View {
         let clocks = game.clocks
         let index = clocks.indices.prefix(gamePly).last { $0.isMultiple(of: 2) == (side == .white) }
         return index.map { clocks[$0] } ?? game.timeControl?.base
-    }
-
-    private func moveCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let current, let classification {
-                HStack(spacing: 8) {
-                    MoveClassificationBadge(classification: classification)
-                    Text("\(current.san) \(classification.phrase)")
-                        .font(.subheadline.weight(.semibold))
-                }
-            }
-            EngineLineView(line: engineLine, state: state)
-        }
-        .padding(.vertical, 12)
-        .card()
     }
 
     private func controls(_ line: Game) -> some View {
