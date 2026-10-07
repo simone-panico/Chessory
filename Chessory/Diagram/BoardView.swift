@@ -223,8 +223,10 @@ struct BoardView: View {
         Rectangle()
             .fill(square.isLight ? Color.boardLight : .boardDark)
             .overlay {
-                if square == selection || square == lastMove?.from || square == lastMove?.to {
+                if square == selection {
                     Color.lastMove
+                } else if square == lastMove?.from || square == lastMove?.to {
+                    badge?.color.opacity(0.5) ?? Color.lastMove
                 }
             }
             .overlay {
