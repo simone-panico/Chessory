@@ -18,7 +18,7 @@ struct EngineLine {
         guard !line.plies.isEmpty else { return nil }
         self.state = state
         depth = evaluation.depth
-        score = state.sideToMove == .white ? evaluation.score : evaluation.score.flipped
+        score = evaluation.score.relative(to: state.sideToMove)
         plies = line.plies
     }
 
@@ -44,7 +44,19 @@ extension Evaluation.Score {
         }
     }
 
-    fileprivate var flipped: Self {
+    var expectedPoints: Double {
+        (winChance + 1) / 2
+    }
+
+    func expectedPoints(for side: PieceColor) -> Double {
+        side == .white ? expectedPoints : 1 - expectedPoints
+    }
+
+    func relative(to side: PieceColor) -> Self {
+        side == .white ? self : flipped
+    }
+
+    private var flipped: Self {
         switch self {
         case .centipawns(let value): .centipawns(-value)
         case .mate(in: let moves): .mate(in: -moves)

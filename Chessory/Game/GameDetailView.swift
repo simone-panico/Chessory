@@ -5,10 +5,17 @@ import SwiftUI
 struct GameDetailView: View {
     let game: SavedGame
     @State private var replay: Game?
+    @State private var review: GameReview?
+    @State private var reviewer: GameReviewer?
     @State private var analysis: EngineAnalysis?
     @State private var ply = 0
     @State private var exploration: Game?
     @State private var isFlipped = false
+    @State private var isReportPresented = false
+
+    private var isFinished: Bool {
+        game.result != .ongoing
+    }
 
     private var branch: Int? {
         guard let replay, let exploration else { return nil }
@@ -41,13 +48,27 @@ struct GameDetailView: View {
             }
             ShareLink("Share PGN", item: game.pgn)
         }
+        .sheet(isPresented: $isReportPresented) {
+            if let review {
+                GameReportView(review: review)
+            }
+        }
         .task {
             let replay = Game(san: game.moves)
             ply = replay.plies.count
             self.replay = replay
-            if game.result != .ongoing {
-                analysis = EngineAnalysis()
+            review = game.review
+            guard isFinished else { return }
+            if review == nil, !replay.plies.isEmpty {
+                let reviewer = GameReviewer(game: replay)
+                self.reviewer = reviewer
+                if let result = await reviewer.review() {
+                    review = result
+                    game.review = result
+                }
+                self.reviewer = nil
             }
+            analysis = EngineAnalysis()
         }
     }
 
@@ -56,6 +77,7 @@ struct GameDetailView: View {
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
+        let isAtEnd = exploration == nil && ply == replay.plies.count
         return GeometryReader { proxy in
             let isWide = proxy.size.width > proxy.size.height
             let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
@@ -63,10 +85,10 @@ struct GameDetailView: View {
                 BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
                     play(move, replay: replay)
                 }
-                .padding(.top, analysis == nil ? 0 : EvalBar.height)
+                .padding(.top, isFinished ? EvalBar.height : 0)
                 .overlay(alignment: .top) {
-                    if let analysis {
-                        EvalBar(score: analysis.score, state: state)
+                    if isFinished {
+                        EvalBar(score: analysis?.score, state: state)
                     }
                 }
                 .layoutPriority(1)
@@ -75,7 +97,14 @@ struct GameDetailView: View {
                         clocks(sideToMove: state.sideToMove, showsNames: true)
                         clocks(sideToMove: state.sideToMove, showsNames: false)
                     }
-                    if analysis != nil {
+                    if let reviewer {
+                        ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total)) {
+                            Text("Reviewing game")
+                        }
+                        .card()
+                    } else if let review, isAtEnd {
+                        reportCard(review)
+                    } else if analysis != nil {
                         EngineLineView(line: engineLine, state: state)
                             .card()
                     }
@@ -85,7 +114,7 @@ struct GameDetailView: View {
                 .padding()
             }
         }
-        .task(id: state) {
+        .task(id: analysis == nil ? nil : state) {
             await analysis?.analyze(state)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: state)
@@ -142,6 +171,49 @@ struct GameDetailView: View {
         return index.map { clocks[$0] } ?? game.timeControl?.base
     }
 
+    private func reportCard(_ review: GameReview) -> some View {
+        Button {
+            isReportPresented = true
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Game report")
+                        .font(.subheadline.weight(.semibold))
+                    if let opening = review.opening {
+                        Text(opening)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                accuracy(review, of: .white)
+                accuracy(review, of: .black)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func accuracy(_ review: GameReview, of side: PieceColor) -> some View {
+        HStack(spacing: 4) {
+            Image(Piece(color: side, kind: .king).assetName)
+                .resizable()
+                .frame(width: 22, height: 22)
+            if let accuracy = review.accuracy(of: side) {
+                Text(accuracy, format: GameReview.accuracyFormat)
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.rounded)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(side.name) accuracy")
+    }
+
     private func controls(_ line: Game) -> some View {
         let last = line.plies.count
         return HStack(spacing: 6) {
@@ -161,10 +233,15 @@ struct GameDetailView: View {
     @ViewBuilder
     private func moveIndicator(_ line: Game) -> some View {
         if exploration == nil {
-            Text(moveTitle(line))
-                .font(.headline)
-                .monospacedDigit()
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                if ply > 0, let move = review?.moves[ply - 1] {
+                    MoveClassificationBadge(classification: move.classification, size: 20)
+                }
+                Text(moveTitle(line))
+                    .font(.headline)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
         } else {
             Button {
                 ply = gamePly

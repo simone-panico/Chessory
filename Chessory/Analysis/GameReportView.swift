@@ -1,0 +1,94 @@
+import ChessnutProtocol
+import ChessRules
+import SwiftUI
+
+struct GameReportView: View {
+    let review: GameReview
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 12) {
+                        accuracy(of: .white)
+                        accuracy(of: .black)
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                if let opening = review.opening {
+                    Section("Opening") {
+                        Text(opening)
+                    }
+                }
+                Section {
+                    ForEach(MoveClassification.allCases, id: \.self) { classification in
+                        HStack {
+                            count(of: classification, by: .white)
+                            Spacer()
+                            MoveClassificationBadge(classification: classification)
+                            Text(classification.title)
+                                .frame(width: 100, alignment: .leading)
+                            Spacer()
+                            count(of: classification, by: .black)
+                        }
+                    }
+                } header: {
+                    HStack {
+                        king(.white)
+                        Spacer()
+                        Text("Moves")
+                        Spacer()
+                        king(.black)
+                    }
+                }
+            }
+            .navigationTitle("Game report")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button("Done", role: .close) {
+                    dismiss()
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func accuracy(of side: PieceColor) -> some View {
+        VStack(spacing: 4) {
+            Text(review.accuracy(of: side).map { $0.formatted(GameReview.accuracyFormat) } ?? "")
+                .font(.largeTitle.weight(.semibold))
+                .fontDesign(.rounded)
+                .monospacedDigit()
+            Label {
+                Text(side.name)
+            } icon: {
+                Image(Piece(color: side, kind: .king).assetName)
+                    .resizable()
+                    .frame(width: 22, height: 22)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func king(_ side: PieceColor) -> some View {
+        Image(Piece(color: side, kind: .king).assetName)
+            .resizable()
+            .frame(width: 22, height: 22)
+            .frame(width: 40)
+            .accessibilityLabel(side.name)
+    }
+
+    private func count(of classification: MoveClassification, by side: PieceColor) -> some View {
+        Text(review.count(of: classification, by: side), format: .number)
+            .monospacedDigit()
+            .frame(width: 40)
+            .accessibilityLabel("\(side.name) \(classification.title)")
+    }
+}
