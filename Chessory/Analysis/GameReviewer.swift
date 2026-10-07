@@ -10,7 +10,7 @@ final class GameReviewer {
 
     let game: Game
     private(set) var completed = 0
-    @ObservationIgnored private let engine = Engine()
+    @ObservationIgnored private let engine = Engine(threads: 2)
     @ObservationIgnored private let openings = OpeningBook()
 
     init(game: Game) {
@@ -36,10 +36,10 @@ final class GameReviewer {
 
     private func evaluate(_ state: GameState) async -> EngineLine? {
         defer { completed += 1 }
-        guard let evaluations = try? await engine.analyze(fen: state.fen, depth: Self.depth) else { return nil }
+        guard let lines = try? await engine.lines(at: state, depth: Self.depth) else { return nil }
         var line: EngineLine?
-        for await evaluation in evaluations {
-            line = EngineLine(evaluation, at: state) ?? line
+        for await next in lines {
+            line = next
         }
         return line
     }

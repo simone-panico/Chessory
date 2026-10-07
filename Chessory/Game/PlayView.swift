@@ -53,6 +53,7 @@ struct PlayView: View {
                                 lastMove: recorder.game.plies.last?.move,
                                 isFlipped: isBoardFlipped
                             )
+                            .equatable()
                             .frame(maxHeight: .infinity)
                         case .moves:
                             if recorder.sanMoves.isEmpty {

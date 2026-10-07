@@ -90,6 +90,7 @@ struct GameDetailView: View {
                 BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
                     play(move, replay: replay)
                 }
+                .equatable()
                 .padding(.top, isFinished ? EvalBar.height : 0)
                 .overlay(alignment: .top) {
                     if isFinished {
@@ -117,6 +118,8 @@ struct GameDetailView: View {
             }
         }
         .task(id: analysis == nil ? nil : state) {
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
             await analysis?.analyze(state)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: state)

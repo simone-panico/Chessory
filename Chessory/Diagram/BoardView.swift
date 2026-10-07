@@ -308,6 +308,13 @@ struct BoardView: View {
     }
 }
 
+extension BoardView: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.state == rhs.state && lhs.lastMove == rhs.lastMove && lhs.arrow == rhs.arrow
+            && lhs.badge == rhs.badge && lhs.isFlipped == rhs.isFlipped
+    }
+}
+
 private extension Square {
     var isLight: Bool {
         (file.rawValue + rank.rawValue).isMultiple(of: 2)

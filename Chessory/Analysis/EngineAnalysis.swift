@@ -4,10 +4,10 @@ import StockfishEngine
 
 @Observable
 final class EngineAnalysis {
-    private static let depth = 20
+    private static let depth = 16
 
     private var latest: EngineLine?
-    @ObservationIgnored private let engine = Engine()
+    @ObservationIgnored private let engine = Engine(threads: 1)
 
     var score: Evaluation.Score? {
         latest?.score
@@ -18,11 +18,9 @@ final class EngineAnalysis {
     }
 
     func analyze(_ state: GameState) async {
-        guard let evaluations = try? await engine.analyze(fen: state.fen, depth: Self.depth) else { return }
-        for await evaluation in evaluations {
-            if let line = EngineLine(evaluation, at: state) {
-                latest = line
-            }
+        guard let lines = try? await engine.lines(at: state, depth: Self.depth) else { return }
+        for await line in lines {
+            latest = line
         }
     }
 }
