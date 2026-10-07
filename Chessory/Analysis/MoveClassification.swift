@@ -16,6 +16,13 @@ nonisolated enum MoveClassification: String, Codable, CaseIterable {
         }
     }
 
+    var isNotable: Bool {
+        switch self {
+        case .book, .inaccuracy, .mistake, .blunder: true
+        case .best, .excellent, .good, .forced: false
+        }
+    }
+
     var phrase: String {
         switch self {
         case .best: "is best"

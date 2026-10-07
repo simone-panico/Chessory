@@ -228,45 +228,81 @@ struct GameDetailView: View {
 
     private func controls(_ line: Game) -> some View {
         let last = line.plies.count
-        return HStack(spacing: 6) {
-            step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
-            moveIndicator(line)
-                .frame(maxWidth: .infinity)
-            step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
-        }
-        .fontWeight(.semibold)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-    }
-
-    @ViewBuilder
-    private func moveIndicator(_ line: Game) -> some View {
-        if exploration == nil {
-            Text(moveTitle(line))
-                .font(.headline)
-                .monospacedDigit()
-                .lineLimit(1)
-        } else {
-            Button {
-                ply = gamePly
-                exploration = nil
-            } label: {
-                Label("Back to game", systemImage: "arrow.uturn.backward")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+        return VStack(spacing: 10) {
+            if exploration != nil {
+                Button {
+                    ply = gamePly
+                    exploration = nil
+                } label: {
+                    Label("Back to game", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.regular)
+            HStack(spacing: 6) {
+                step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
+                moveStrip(line)
+                step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
+            }
         }
     }
 
-    private func moveTitle(_ line: Game) -> String {
-        guard ply > 0 else { return "Start" }
-        let san = line.plies[ply - 1].san
-        let number = (ply + 1) / 2
-        return ply.isMultiple(of: 2) ? "\(number)... \(san)" : "\(number). \(san)"
+    private func moveStrip(_ line: Game) -> some View {
+        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    ForEach(line.plies.indices, id: \.self) { index in
+                        moveChip(
+                            line.plies[index],
+                            index: index,
+                            classification: index < reviewed ? review?.moves[index].classification : nil,
+                            isExplored: index >= reviewed && exploration != nil
+                        )
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+            .scrollIndicators(.hidden)
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 16)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 16)
+                }
+            }
+            .onChange(of: ply, initial: true) { _, ply in
+                withAnimation(.snappy) {
+                    proxy.scrollTo(max(ply, 1), anchor: ply == 0 ? .leading : .center)
+                }
+            }
+        }
+    }
+
+    private func moveChip(_ move: Game.Ply, index: Int, classification: MoveClassification?, isExplored: Bool) -> some View {
+        let isCurrent = index + 1 == ply
+        let number = index.isMultiple(of: 2) ? "\(index / 2 + 1). " : ""
+        return Button {
+            ply = index + 1
+        } label: {
+            HStack(spacing: 4) {
+                if let classification, classification.isNotable {
+                    MoveClassificationBadge(classification: classification, size: 16)
+                }
+                Text(number + move.san)
+                    .font(.subheadline.weight(isCurrent ? .bold : .medium))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(isExplored ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(isCurrent ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .id(index + 1)
     }
 
     private func step(_ title: String, systemImage: String, to target: Int, last: Int) -> some View {
@@ -275,8 +311,12 @@ struct GameDetailView: View {
         } label: {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
+                .fontWeight(.semibold)
                 .frame(width: 18, height: 18)
         }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .disabled(!(0...last).contains(target) || target == ply)
     }
 }
