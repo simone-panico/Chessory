@@ -42,11 +42,16 @@ struct GameDetailView: View {
         .navigationTitle(game.title)
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             Button("Flip board", systemImage: "arrow.up.arrow.down") {
                 isFlipped.toggle()
             }
-            ShareLink("Share PGN", item: game.pgn)
+            if review != nil {
+                Button("Game report", systemImage: "chart.bar.doc.horizontal") {
+                    isReportPresented = true
+                }
+            }
         }
         .sheet(isPresented: $isReportPresented) {
             if let review {
@@ -77,7 +82,6 @@ struct GameDetailView: View {
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
-        let isAtEnd = exploration == nil && ply == replay.plies.count
         let classification = exploration == nil && ply > 0 ? review?.moves[ply - 1].classification : nil
         return GeometryReader { proxy in
             let isWide = proxy.size.width > proxy.size.height
@@ -103,11 +107,8 @@ struct GameDetailView: View {
                             Text("Reviewing game")
                         }
                         .card()
-                    } else if let review, isAtEnd {
-                        reportCard(review)
                     } else if analysis != nil {
-                        EngineLineView(line: engineLine, state: state)
-                            .card()
+                        moveCard(current, classification: classification, engineLine: engineLine, state: state)
                     }
                     Spacer(minLength: 0)
                     controls(line)
@@ -172,58 +173,28 @@ struct GameDetailView: View {
         return index.map { clocks[$0] } ?? game.timeControl?.base
     }
 
-    private func reportCard(_ review: GameReview) -> some View {
-        Button {
-            isReportPresented = true
-        } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Game report")
+    private func moveCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let current, let classification {
+                HStack(spacing: 8) {
+                    MoveClassificationBadge(classification: classification)
+                    Text("\(current.san) \(classification.phrase)")
                         .font(.subheadline.weight(.semibold))
-                    if let opening = review.opening {
-                        Text(opening)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
                 }
-                Spacer(minLength: 0)
-                accuracy(review, of: .white)
-                accuracy(review, of: .black)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
             }
-            .card()
+            EngineLineView(line: engineLine, state: state)
         }
-        .buttonStyle(.plain)
-    }
-
-    private func accuracy(_ review: GameReview, of side: PieceColor) -> some View {
-        HStack(spacing: 4) {
-            Image(Piece(color: side, kind: .king).assetName)
-                .resizable()
-                .frame(width: 22, height: 22)
-            if let accuracy = review.accuracy(of: side) {
-                Text(accuracy, format: GameReview.accuracyFormat)
-                    .font(.title3.weight(.semibold))
-                    .fontDesign(.rounded)
-                    .monospacedDigit()
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(side.name) accuracy")
+        .padding(.vertical, 12)
+        .card()
     }
 
     private func controls(_ line: Game) -> some View {
         let last = line.plies.count
         return HStack(spacing: 6) {
-            step("First move", systemImage: "backward.end.fill", to: 0, last: last)
             step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
             moveIndicator(line)
                 .frame(maxWidth: .infinity)
             step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
-            step("Last move", systemImage: "forward.end.fill", to: last, last: last)
         }
         .fontWeight(.semibold)
         .buttonStyle(.glass)
