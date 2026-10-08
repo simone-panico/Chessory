@@ -9,6 +9,7 @@ nonisolated struct GameReview: Codable {
     }
 
     let moves: [Move]
+    let evaluations: [Double]
     let opening: String?
 
     func played(by side: PieceColor) -> [Move] {

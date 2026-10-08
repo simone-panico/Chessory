@@ -17,6 +17,11 @@ struct GameReportView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 }
+                Section {
+                    EvaluationGraph(points: review.evaluations, count: review.evaluations.count)
+                        .frame(height: 96)
+                        .listRowInsets(EdgeInsets())
+                }
                 if let opening = review.opening {
                     Section("Opening") {
                         Text(opening)

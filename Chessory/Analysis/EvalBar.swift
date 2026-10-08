@@ -45,6 +45,6 @@ struct EvalBar: View {
     }
 }
 
-private extension Color {
+extension Color {
     static let evalBlack = Color(white: 0.2)
 }

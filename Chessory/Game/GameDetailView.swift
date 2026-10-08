@@ -13,6 +13,8 @@ struct GameDetailView: View {
     @State private var isFlipped = false
     @State private var isReportPresented = false
 
+    private static let infoHeight: CGFloat = 58
+
     private var isFinished: Bool {
         game.result != .ongoing
     }
@@ -145,9 +147,19 @@ struct GameDetailView: View {
     @ViewBuilder
     private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
         if let reviewer {
-            infoCard("Reviewing game") {
-                ProgressView(value: Double(reviewer.completed), total: Double(reviewer.total))
-            }
+            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total)
+                .frame(height: Self.infoHeight)
+                .clipShape(.rect(cornerRadius: 8))
+                .overlay(alignment: .topLeading) {
+                    Text("Reviewing game")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.thinMaterial, in: .capsule)
+                        .padding(6)
+                }
+                .padding(.vertical, 12)
+                .card()
         } else if analysis != nil {
             infoCard(cardTitle(current, classification: classification), badge: classification) {
                 EngineLineView(line: engineLine, state: state)
@@ -169,6 +181,7 @@ struct GameDetailView: View {
             detail()
                 .frame(minHeight: 28)
         }
+        .frame(minHeight: Self.infoHeight)
         .padding(.vertical, 12)
         .card()
     }
@@ -274,11 +287,18 @@ struct GameDetailView: View {
                         .frame(width: 16)
                 }
             }
-            .onChange(of: ply, initial: true) { _, ply in
-                withAnimation(.snappy) {
-                    proxy.scrollTo(max(ply, 1), anchor: ply == 0 ? .leading : .center)
-                }
+            .onChange(of: ply, initial: true) { _, _ in
+                scrollToCurrentMove(proxy)
             }
+            .onChange(of: review == nil) { _, _ in
+                scrollToCurrentMove(proxy)
+            }
+        }
+    }
+
+    private func scrollToCurrentMove(_ proxy: ScrollViewProxy) {
+        withAnimation(.snappy) {
+            proxy.scrollTo(max(ply, 1), anchor: ply == 0 ? .leading : .center)
         }
     }
 

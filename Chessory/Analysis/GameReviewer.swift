@@ -10,6 +10,7 @@ final class GameReviewer {
 
     let game: Game
     private(set) var completed = 0
+    private(set) var evaluations: [Double] = []
     @ObservationIgnored private let engine = Engine(threads: 2)
     @ObservationIgnored private let openings = OpeningBook()
 
@@ -24,14 +25,16 @@ final class GameReviewer {
     func review() async -> GameReview? {
         var moves: [GameReview.Move] = []
         var previous = await evaluate(game.start)
+        evaluations = [previous?.score.expectedPoints ?? 0.5]
         for ply in game.plies {
             let after = await evaluate(ply.state)
             guard !Task.isCancelled, let before = previous else { return nil }
+            evaluations.append(after?.score.expectedPoints ?? ply.state.result.points(for: .white))
             moves.append(review(ply, before: before, after: after))
             previous = after
         }
         let opening = game.plies.lazy.reversed().compactMap { self.openings.name(of: $0.state) }.first
-        return GameReview(moves: moves, opening: opening)
+        return GameReview(moves: moves, evaluations: evaluations, opening: opening)
     }
 
     private func evaluate(_ state: GameState) async -> EngineLine? {
