@@ -9,6 +9,7 @@ public struct Evaluation: Sendable, Equatable {
     }
 
     public let depth: Int
+    public let rank: Int
     public let score: Score
     public let principalVariation: [String]
 }
@@ -21,16 +22,17 @@ public final class Stockfish {
     private let engine: OpaquePointer
     private let output: Unmanaged<Output>
 
-    public init(threads: Int = 1, hashMegabytes: Int = 16) {
+    public init(threads: Int = 1, hashMegabytes: Int = 16, multiPV: Int = 1) {
         let networkDirectory = Bundle.module.url(forResource: "Network", withExtension: nil)!
         let output = Unmanaged.passRetained(Output())
         self.output = output
         engine = sf_create(
             networkDirectory.path,
             output.toOpaque(),
-            { context, depth, isMate, value, pv in
+            { context, depth, rank, isMate, value, pv in
                 let evaluation = Evaluation(
                     depth: Int(depth),
+                    rank: Int(rank),
                     score: isMate ? .mate(in: Int(value)) : .centipawns(Int(value)),
                     principalVariation: String(cString: pv!).split(separator: " ").map(String.init)
                 )
@@ -40,6 +42,7 @@ public final class Stockfish {
         )
         sf_set_option(engine, "Threads", String(threads))
         sf_set_option(engine, "Hash", String(hashMegabytes))
+        sf_set_option(engine, "MultiPV", String(multiPV))
     }
 
     deinit {

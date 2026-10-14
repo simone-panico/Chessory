@@ -6,7 +6,7 @@ actor EngineService {
     static let depth = 16
     private static let minimumDepth = 8
 
-    private lazy var stockfish = Stockfish()
+    private lazy var stockfish = Stockfish(multiPV: 2)
     private var threads = 1
     private var cache: [String: EngineLine] = [:]
     private var backlog: [GameState] = []
@@ -75,8 +75,13 @@ actor EngineService {
         let fen = state.fen
         guard let evaluations = try? stockfish.analyze(fen: fen, depth: Self.depth) else { return nil }
         for await evaluation in evaluations {
-            guard evaluation.depth >= max(Self.minimumDepth, cache[fen]?.depth ?? 0),
-                  let line = EngineLine(evaluation, at: state) else { continue }
+            guard evaluation.depth >= max(Self.minimumDepth, cache[fen]?.depth ?? 0) else { continue }
+            let line: EngineLine? = switch evaluation.rank {
+            case 1: EngineLine(evaluation, at: state)
+            case 2: cache[fen]?.adding(secondLine: evaluation)
+            default: nil
+            }
+            guard let line else { continue }
             if cache.count > 2000 {
                 cache.removeAll()
             }
