@@ -4,6 +4,7 @@ import SwiftUI
 
 struct GameReportView: View {
     let review: GameReview
+    let onSelect: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -93,12 +94,22 @@ struct GameReportView: View {
     }
 
     private func count(of classification: MoveClassification, by side: PieceColor) -> some View {
-        Text(review.count(of: classification, by: side), format: .number)
-            .font(.title3.weight(.bold))
-            .fontDesign(.rounded)
-            .monospacedDigit()
-            .foregroundStyle(classification.color)
-            .frame(width: 44)
-            .accessibilityLabel("\(side.name) \(classification.title)")
+        Button {
+            if let ply = review.firstPly(of: classification, by: side) {
+                onSelect(ply)
+                dismiss()
+            }
+        } label: {
+            Text(review.count(of: classification, by: side), format: .number)
+                .font(.title3.weight(.bold))
+                .fontDesign(.rounded)
+                .monospacedDigit()
+                .foregroundStyle(classification.color)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(review.count(of: classification, by: side) == 0)
+        .accessibilityLabel("\(side.name) \(classification.title)")
     }
 }

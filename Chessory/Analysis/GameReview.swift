@@ -25,6 +25,12 @@ nonisolated struct GameReview: Codable {
     func count(of classification: MoveClassification, by side: PieceColor) -> Int {
         played(by: side).count { $0.classification == classification }
     }
+
+    func firstPly(of classification: MoveClassification, by side: PieceColor) -> Int? {
+        stride(from: side == .white ? 0 : 1, to: moves.count, by: 2)
+            .first { moves[$0].classification == classification }
+            .map { $0 + 1 }
+    }
 }
 
 extension GameReview {

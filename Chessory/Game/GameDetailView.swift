@@ -58,7 +58,10 @@ struct GameDetailView: View {
         }
         .sheet(isPresented: $isReportPresented) {
             if let review {
-                GameReportView(review: review)
+                GameReportView(review: review) { target in
+                    exploration = nil
+                    ply = target
+                }
             }
         }
         .task {
