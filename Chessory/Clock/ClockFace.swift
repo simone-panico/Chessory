@@ -2,8 +2,6 @@ import ChessnutProtocol
 import SwiftUI
 
 struct ClockFace: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let side: PieceColor
     let remaining: Duration
     let phase: ChessClock.Phase
@@ -51,17 +49,12 @@ struct ClockFace: View {
         }
         .background {
             let shape = ConcentricRectangle(corners: .concentric(minimum: 32))
-            if reduceTransparency {
-                shape.fill(Color(.secondarySystemBackground))
-                    .overlay { shape.fill(tint) }
-            } else {
-                shape.fill(.clear)
-                    .glassEffect(.regular.tint(tint), in: shape)
-            }
+            shape.fill(.clear)
+                .glassEffect(.regular.tint(tint), in: shape)
             shape.fill(.red.opacity(isPulsing ? 0.18 : 0))
         }
         .contentShape(ConcentricRectangle(corners: .concentric(minimum: 32)))
-        .onChange(of: isLowTime && !reduceMotion, initial: true) { _, shouldPulse in
+        .onChange(of: isLowTime, initial: true) { _, shouldPulse in
             if shouldPulse {
                 withAnimation(.easeInOut(duration: 0.5).repeatForever()) {
                     isPulsing = true

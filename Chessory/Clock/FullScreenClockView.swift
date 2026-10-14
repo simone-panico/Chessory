@@ -11,7 +11,6 @@ struct FullScreenClockView: View {
 
     @Environment(GameRecorder.self) private var recorder
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isConfirmingEnd = false
     @State private var refusal: Refusal?
 
@@ -39,7 +38,7 @@ struct FullScreenClockView: View {
                 controls
                     .position(x: geometry.size.width / 2, y: topHeight + 20)
             }
-            .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86), value: clock.phase)
+            .animation(.spring(response: 0.55, dampingFraction: 0.86), value: clock.phase)
         }
         .background {
             LinearGradient(
@@ -71,7 +70,6 @@ struct FullScreenClockView: View {
     }
 
     private var topShare: CGFloat {
-        guard !reduceMotion else { return 0.5 }
         switch clock.phase {
         case .running(clock.topSide): return 0.57
         case .running: return 0.43
@@ -103,12 +101,6 @@ struct FullScreenClockView: View {
     private func half(_ side: PieceColor) -> some View {
         ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption(for: side), isFlipped: side == clock.topSide)
             .onTapGesture {
-                press(side)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("\(side.name), \(clock.remaining(for: side).clockText)")
-            .accessibilityAction {
                 press(side)
             }
     }

@@ -34,6 +34,5 @@ struct EngineLineView: View {
         .font(.subheadline)
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }

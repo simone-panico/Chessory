@@ -39,9 +39,6 @@ struct EvalBar: View {
         }
         .frame(height: Self.height)
         .animation(.easeInOut(duration: 0.3), value: advantage)
-        .accessibilityElement()
-        .accessibilityLabel("Evaluation")
-        .accessibilityValue(label ?? "")
     }
 }
 
