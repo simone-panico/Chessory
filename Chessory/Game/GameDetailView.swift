@@ -5,10 +5,19 @@ import SwiftUI
 struct GameDetailView: View {
     let game: SavedGame
     @State private var replay: Game?
+    @State private var review: GameReview?
+    @State private var reviewer: GameReviewer?
     @State private var analysis: EngineAnalysis?
     @State private var ply = 0
     @State private var exploration: Game?
     @State private var isFlipped = false
+    @State private var isReportPresented = false
+
+    private static let infoHeight: CGFloat = 58
+
+    private var isFinished: Bool {
+        game.result != .ongoing
+    }
 
     private var branch: Int? {
         guard let replay, let exploration else { return nil }
@@ -31,23 +40,46 @@ struct GameDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.secondarySystemBackground))
         .navigationTitle(game.title)
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .background(SwipeBackDisabler())
         .toolbar {
             Button("Flip board", systemImage: "arrow.up.arrow.down") {
                 isFlipped.toggle()
             }
-            ShareLink("Share PGN", item: game.pgn)
+            if review != nil {
+                Button("Game report", systemImage: "chart.bar.doc.horizontal") {
+                    isReportPresented = true
+                }
+            }
+        }
+        .sheet(isPresented: $isReportPresented) {
+            if let review {
+                GameReportView(review: review) { target in
+                    exploration = nil
+                    ply = target
+                }
+            }
         }
         .task {
             let replay = Game(san: game.moves)
             ply = replay.plies.count
             self.replay = replay
-            if game.result != .ongoing {
-                analysis = EngineAnalysis()
+            review = game.review
+            guard isFinished else { return }
+            if review == nil, !replay.plies.isEmpty {
+                let reviewer = GameReviewer(game: replay)
+                self.reviewer = reviewer
+                if let result = await reviewer.review() {
+                    review = result
+                    game.review = result
+                }
+                self.reviewer = nil
             }
+            analysis = EngineAnalysis()
         }
     }
 
@@ -56,39 +88,67 @@ struct GameDetailView: View {
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
+        let classification = ply > 0 ? classification(of: ply - 1, in: line) : nil
+        let board = BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
+            play(move, replay: replay)
+        }
+        .equatable()
+        .layoutPriority(1)
         return GeometryReader { proxy in
-            let isWide = proxy.size.width > proxy.size.height
-            let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, isFlipped: isFlipped) { move in
-                    play(move, replay: replay)
-                }
-                .padding(.top, analysis == nil ? 0 : EvalBar.height)
-                .overlay(alignment: .top) {
-                    if let analysis {
-                        EvalBar(score: analysis.score, state: state)
+            if proxy.size.width > proxy.size.height {
+                HStack(spacing: 0) {
+                    board
+                        .padding(.top, isFinished ? EvalBar.height : 0)
+                        .overlay(alignment: .top) {
+                            if isFinished {
+                                EvalBar(score: engineLine?.score, state: state)
+                            }
+                        }
+                    VStack(spacing: 12) {
+                        infoCard(current, classification: classification, engineLine: engineLine, state: state)
+                        clocks(sideToMove: state.sideToMove)
+                        Spacer(minLength: 0)
+                        controls(line)
                     }
+                    .padding()
                 }
-                .layoutPriority(1)
-                VStack(spacing: 12) {
-                    ViewThatFits(in: .horizontal) {
-                        clocks(sideToMove: state.sideToMove, showsNames: true)
-                        clocks(sideToMove: state.sideToMove, showsNames: false)
+            } else {
+                VStack(spacing: 0) {
+                    if isFinished {
+                        EvalBar(score: engineLine?.score, state: state)
                     }
-                    if analysis != nil {
-                        EngineLineView(line: engineLine, state: state)
-                            .card()
+                    infoCard(current, classification: classification, engineLine: engineLine, state: state)
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
+                    board
+                    VStack(spacing: 12) {
+                        clocks(sideToMove: state.sideToMove)
+                        Spacer(minLength: 0)
+                        controls(line)
                     }
-                    Spacer(minLength: 0)
-                    controls(line)
+                    .padding()
                 }
-                .padding()
             }
         }
-        .task(id: state) {
+        .task(id: analysis == nil ? nil : state) {
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
             await analysis?.analyze(state)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: state)
+    }
+
+    private func classification(of index: Int, in line: Game) -> MoveClassification? {
+        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
+        if index < reviewed {
+            return review?.moves[index].classification
+        }
+        let played = line.plies[index]
+        let before = index == 0 ? line.start : line.plies[index - 1].state
+        guard let analysis, let beforeLine = analysis.line(at: before) else { return nil }
+        let after = analysis.line(at: played.state)
+        guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { return nil }
+        return MoveClassifier.classify(played, before: beforeLine, after: after).classification
     }
 
     private func play(_ move: Move, replay: Game) {
@@ -99,6 +159,58 @@ struct GameDetailView: View {
         line.play(move)
         ply += 1
         exploration = replay.plies.starts(with: line.plies) ? nil : line
+    }
+
+    @ViewBuilder
+    private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
+        if let reviewer {
+            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total)
+                .frame(height: Self.infoHeight + 24)
+                .overlay(alignment: .topLeading) {
+                    Text("Reviewing game")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.thinMaterial, in: .capsule)
+                        .padding(10)
+                }
+                .clipShape(.rect(cornerRadius: 18))
+        } else if analysis != nil {
+            infoCard(cardTitle(current, classification: classification), badge: classification) {
+                EngineLineView(line: engineLine, state: state)
+            }
+        }
+    }
+
+    private func infoCard(_ title: String, badge: MoveClassification? = nil, @ViewBuilder detail: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if let badge {
+                    MoveClassificationBadge(classification: badge)
+                }
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .frame(minHeight: 22)
+            detail()
+                .frame(minHeight: 28)
+        }
+        .frame(minHeight: Self.infoHeight)
+        .padding(.vertical, 12)
+        .card()
+    }
+
+    private func cardTitle(_ current: Game.Ply?, classification: MoveClassification?) -> String {
+        guard let current else { return "Starting position" }
+        return classification.map { "\(current.san) \($0.phrase)" } ?? current.san
+    }
+
+    private func clocks(sideToMove: PieceColor) -> some View {
+        ViewThatFits(in: .horizontal) {
+            clocks(sideToMove: sideToMove, showsNames: true)
+            clocks(sideToMove: sideToMove, showsNames: false)
+        }
     }
 
     private func clocks(sideToMove: PieceColor, showsNames: Bool) -> some View {
@@ -141,47 +253,91 @@ struct GameDetailView: View {
 
     private func controls(_ line: Game) -> some View {
         let last = line.plies.count
-        return HStack(spacing: 6) {
-            step("First move", systemImage: "backward.end.fill", to: 0, last: last)
-            step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
-            moveIndicator(line)
-                .frame(maxWidth: .infinity)
-            step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
-            step("Last move", systemImage: "forward.end.fill", to: last, last: last)
-        }
-        .fontWeight(.semibold)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-    }
-
-    @ViewBuilder
-    private func moveIndicator(_ line: Game) -> some View {
-        if exploration == nil {
-            Text(moveTitle(line))
-                .font(.headline)
-                .monospacedDigit()
-                .lineLimit(1)
-        } else {
-            Button {
-                ply = gamePly
-                exploration = nil
-            } label: {
-                Label("Back to game", systemImage: "arrow.uturn.backward")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+        return VStack(spacing: 10) {
+            if exploration != nil {
+                Button {
+                    ply = gamePly
+                    exploration = nil
+                } label: {
+                    Label("Back to game", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.regular)
+            HStack(spacing: 6) {
+                step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
+                moveStrip(line)
+                step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
+            }
         }
     }
 
-    private func moveTitle(_ line: Game) -> String {
-        guard ply > 0 else { return "Start" }
-        let san = line.plies[ply - 1].san
-        let number = (ply + 1) / 2
-        return ply.isMultiple(of: 2) ? "\(number)... \(san)" : "\(number). \(san)"
+    private func moveStrip(_ line: Game) -> some View {
+        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    ForEach(line.plies.indices, id: \.self) { index in
+                        moveChip(
+                            line.plies[index],
+                            index: index,
+                            classification: classification(of: index, in: line),
+                            isExplored: index >= reviewed
+                        )
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            .scrollIndicators(.hidden)
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 16)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 16)
+                }
+            }
+            .onChange(of: ply, initial: true) { _, _ in
+                scrollToCurrentMove(proxy)
+            }
+            .onChange(of: review == nil) { _, _ in
+                scrollToCurrentMove(proxy)
+            }
+            .onChange(of: line.plies.count) { _, _ in
+                scrollToCurrentMove(proxy)
+            }
+        }
+    }
+
+    private func scrollToCurrentMove(_ proxy: ScrollViewProxy) {
+        withAnimation(.snappy) {
+            proxy.scrollTo(max(ply, 1), anchor: ply == 0 ? .leading : .center)
+        }
+    }
+
+    private func moveChip(_ move: Game.Ply, index: Int, classification: MoveClassification?, isExplored: Bool) -> some View {
+        let isCurrent = index + 1 == ply
+        let number = index.isMultiple(of: 2) ? "\(index / 2 + 1). " : ""
+        return Button {
+            ply = index + 1
+        } label: {
+            HStack(spacing: 4) {
+                if let classification, classification.isNotable {
+                    MoveClassificationBadge(classification: classification, size: 16)
+                }
+                Text(number + move.san)
+                    .font(.subheadline.weight(isCurrent ? .bold : .medium))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(isExplored ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(isCurrent ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .id(index + 1)
     }
 
     private func step(_ title: String, systemImage: String, to target: Int, last: Int) -> some View {
@@ -190,8 +346,12 @@ struct GameDetailView: View {
         } label: {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
+                .fontWeight(.semibold)
                 .frame(width: 18, height: 18)
         }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .disabled(!(0...last).contains(target) || target == ply)
     }
 }
@@ -200,12 +360,42 @@ private extension View {
     func card(isHighlighted: Bool = false) -> some View {
         padding(.horizontal, 14)
             .frame(minHeight: 52)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+            .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 18))
             .overlay {
                 if isHighlighted {
                     RoundedRectangle(cornerRadius: 18)
                         .strokeBorder(.tint, lineWidth: 2)
                 }
             }
+    }
+}
+
+private struct SwipeBackDisabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller {
+        Controller()
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        private var recognizers: [UIGestureRecognizer] = []
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            recognizers = [
+                navigationController?.interactivePopGestureRecognizer,
+                navigationController?.interactiveContentPopGestureRecognizer,
+            ].compactMap { $0 }
+            for recognizer in recognizers {
+                recognizer.isEnabled = false
+            }
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            for recognizer in recognizers {
+                recognizer.isEnabled = true
+            }
+        }
     }
 }

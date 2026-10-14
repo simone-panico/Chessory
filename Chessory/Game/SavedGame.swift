@@ -12,6 +12,7 @@ final class SavedGame {
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
+    private var reviewData: Data?
 
     init(id: UUID) {
         self.id = id
@@ -30,6 +31,11 @@ final class SavedGame {
     var clocks: [Duration] {
         get { clockSeconds.map { .seconds($0) } }
         set { clockSeconds = newValue.map { $0 / .seconds(1) } }
+    }
+
+    var review: GameReview? {
+        get { reviewData.flatMap { try? JSONDecoder().decode(GameReview.self, from: $0) } }
+        set { reviewData = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
     var moveCount: Int {

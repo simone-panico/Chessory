@@ -7,18 +7,23 @@ struct EvalBar: View {
 
     let score: Evaluation.Score?
     let state: GameState
+    @State private var lastScore: Evaluation.Score?
+
+    private var shownScore: Evaluation.Score? {
+        score ?? lastScore
+    }
 
     private var advantage: Double {
         switch state.result {
         case .whiteWins: 1
         case .blackWins: -1
         case .draw: 0
-        case .ongoing: score?.winChance ?? 0
+        case .ongoing: shownScore?.winChance ?? 0
         }
     }
 
     private var label: String? {
-        state.result == .ongoing ? score?.text : state.result.rawValue
+        state.result == .ongoing ? shownScore?.text : state.result.rawValue
     }
 
     var body: some View {
@@ -39,9 +44,14 @@ struct EvalBar: View {
         }
         .frame(height: Self.height)
         .animation(.easeInOut(duration: 0.3), value: advantage)
+        .onChange(of: score, initial: true) { _, score in
+            if let score {
+                lastScore = score
+            }
+        }
     }
 }
 
-private extension Color {
+extension Color {
     static let evalBlack = Color(white: 0.2)
 }
