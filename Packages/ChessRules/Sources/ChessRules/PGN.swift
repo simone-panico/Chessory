@@ -4,6 +4,7 @@ public struct PGNTags: Equatable, Sendable {
     public var event: String
     public var site: String
     public var date: String
+    public var time: String?
     public var round: String
     public var white: String
     public var black: String
@@ -14,6 +15,7 @@ public struct PGNTags: Equatable, Sendable {
         event: String = "?",
         site: String = "?",
         date: String = "????.??.??",
+        time: String? = nil,
         round: String = "-",
         white: String = "?",
         black: String = "?",
@@ -23,6 +25,7 @@ public struct PGNTags: Equatable, Sendable {
         self.event = event
         self.site = site
         self.date = date
+        self.time = time
         self.round = round
         self.white = white
         self.black = black
@@ -44,6 +47,9 @@ extension Game {
             ("Black", tags.black),
             ("Result", result.rawValue),
         ] + setup
+        if let time = tags.time {
+            roster.append(("Time", time))
+        }
         if let timeControl = tags.timeControl {
             roster.append(("TimeControl", timeControl))
         }

@@ -30,7 +30,7 @@ struct GameDetailView: View {
 
     private var subtitle: String {
         let date = game.date.formatted(.dateTime.day().month().year().hour().minute())
-        return game.timeControl.map { "\(date) · \($0.label)" } ?? date
+        return [game.isImported ? "Imported" : nil, date, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
     var body: some View {
