@@ -9,6 +9,7 @@ final class SavedGame {
     var moves: [String] = []
     var pgn = ""
     var isTimeForfeit = false
+    var isImported = false
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
@@ -20,6 +21,7 @@ final class SavedGame {
 
     convenience init(_ pgn: PGNGame) {
         self.init(id: UUID())
+        isImported = true
         date = pgn.tags.start ?? .now
         moves = pgn.game.sanMoves
         result = pgn.result

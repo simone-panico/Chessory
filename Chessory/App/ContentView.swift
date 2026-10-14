@@ -9,13 +9,16 @@ struct ContentView: View {
     @State private var sounds = ClockSoundPlayer()
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
+    @State private var isImportPresented = false
 
     private var selection: Binding<AppTab> {
         Binding {
             tab
         } set: { selected in
-            if selected == .games {
-                gamesTaps += 1
+            gamesTaps = selected == .games ? gamesTaps + 1 : 0
+            if gamesTaps == 10 {
+                gamesTaps = 0
+                isImportPresented = true
             }
             tab = selected
         }
@@ -27,8 +30,11 @@ struct ContentView: View {
                 PlayView()
             }
             Tab("Games", systemImage: "clock.arrow.circlepath", value: .games) {
-                GamesView(canImport: gamesTaps >= 10)
+                GamesView()
             }
+        }
+        .sheet(isPresented: $isImportPresented) {
+            PGNImportSheet()
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)
