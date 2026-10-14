@@ -3,7 +3,6 @@ import ChessnutKit
 import SwiftUI
 
 struct BoardView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let state: GameState
     let lastMove: Move?
     let arrow: Move?
@@ -43,10 +42,6 @@ struct BoardView: View {
     private var targets: Set<Square> {
         guard let selection else { return [] }
         return Set(state.legalMoves.filter { $0.from == selection }.map(\.to))
-    }
-
-    private var spinTrigger: Bool? {
-        reduceMotion ? nil : isFlipped
     }
 
     @KeyframesBuilder<Spin>
@@ -90,7 +85,7 @@ struct BoardView: View {
                     Image(piece.piece.assetName)
                         .resizable()
                         .frame(width: size, height: size)
-                        .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { piece, spin in
+                        .keyframeAnimator(initialValue: Spin(), trigger: isFlipped) { piece, spin in
                             piece.rotationEffect(.degrees(-spin.angle))
                         } keyframes: { _ in
                             Self.spin
@@ -109,7 +104,7 @@ struct BoardView: View {
                             Circle()
                                 .strokeBorder(.white, lineWidth: size * 0.03)
                         }
-                        .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { badge, spin in
+                        .keyframeAnimator(initialValue: Spin(), trigger: isFlipped) { badge, spin in
                             badge.rotationEffect(.degrees(-spin.angle))
                         } keyframes: { _ in
                             Self.spin
@@ -126,13 +121,13 @@ struct BoardView: View {
                             .position(center(of: square, size: size))
                     }
                 }
-                .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { coordinates, spin in
+                .keyframeAnimator(initialValue: Spin(), trigger: isFlipped) { coordinates, spin in
                     coordinates.opacity(spin.coordinates)
                 } keyframes: { _ in
                     Self.spin
                 }
             }
-            .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { board, spin in
+            .keyframeAnimator(initialValue: Spin(), trigger: isFlipped) { board, spin in
                 board
                     .rotationEffect(.degrees(spin.angle))
                     .scaleEffect(spin.scale)
@@ -144,8 +139,6 @@ struct BoardView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .layoutPriority(1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Chess board")
         .onChange(of: state.position) { _, position in
             selection = nil
             withAnimation(.snappy(duration: 0.2)) {

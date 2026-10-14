@@ -30,7 +30,6 @@ struct BatteryRing<Center: View>: View {
         }
         .frame(width: size, height: size)
         .animation(.default, value: level)
-        .accessibilityLabel(level.map { "Battery \($0) percent" } ?? "Connected")
     }
 }
 

@@ -81,7 +81,6 @@ struct GameReportView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
-        .accessibilityElement(children: .combine)
     }
 
     private func king(_ side: PieceColor) -> some View {
@@ -89,7 +88,6 @@ struct GameReportView: View {
             .resizable()
             .frame(width: 22, height: 22)
             .frame(width: 44)
-            .accessibilityLabel(side.name)
     }
 
     private func count(of classification: MoveClassification, by side: PieceColor) -> some View {
@@ -109,6 +107,5 @@ struct GameReportView: View {
         }
         .buttonStyle(.plain)
         .disabled(review.count(of: classification, by: side) == 0)
-        .accessibilityLabel("\(side.name) \(classification.title)")
     }
 }

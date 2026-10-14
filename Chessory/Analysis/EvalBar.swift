@@ -49,9 +49,6 @@ struct EvalBar: View {
                 lastScore = score
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel("Evaluation")
-        .accessibilityValue(label ?? "")
     }
 }
 

@@ -243,9 +243,6 @@ struct GameDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
         .card(isHighlighted: isActive)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(side.name)
-        .accessibilityValue(remaining?.clockText ?? "")
     }
 
     private func remaining(for side: PieceColor) -> Duration? {
