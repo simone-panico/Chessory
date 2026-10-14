@@ -7,6 +7,7 @@ struct BoardView: View {
     let state: GameState
     let lastMove: Move?
     let arrow: Move?
+    let badge: MoveClassification?
     let isFlipped: Bool
     let onMove: ((Move) -> Void)?
     @State private var pieces: [BoardPiece]
@@ -25,10 +26,11 @@ struct BoardView: View {
         var coordinates = 1.0
     }
 
-    init(state: GameState, lastMove: Move? = nil, arrow: Move? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
+    init(state: GameState, lastMove: Move? = nil, arrow: Move? = nil, badge: MoveClassification? = nil, isFlipped: Bool = false, onMove: ((Move) -> Void)? = nil) {
         self.state = state
         self.lastMove = lastMove
         self.arrow = arrow
+        self.badge = badge
         self.isFlipped = isFlipped
         self.onMove = onMove
         _pieces = State(initialValue: [BoardPiece](state.position))
@@ -100,6 +102,19 @@ struct BoardView: View {
                 if let arrow {
                     BoardArrow(points: arrowPoints(for: arrow, size: size), width: size * 0.24)
                         .fill(Color.arrow)
+                }
+                if let badge, let lastMove {
+                    MoveClassificationBadge(classification: badge, size: size * 0.5)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(.white, lineWidth: size * 0.03)
+                        }
+                        .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { badge, spin in
+                            badge.rotationEffect(.degrees(-spin.angle))
+                        } keyframes: { _ in
+                            Self.spin
+                        }
+                        .position(badgePosition(for: lastMove.to, size: size))
                 }
                 ForEach(Array(targets), id: \.self) { square in
                     hint(on: square, size: size)
@@ -208,8 +223,10 @@ struct BoardView: View {
         Rectangle()
             .fill(square.isLight ? Color.boardLight : .boardDark)
             .overlay {
-                if square == selection || square == lastMove?.from || square == lastMove?.to {
+                if square == selection {
                     Color.lastMove
+                } else if square == lastMove?.from || square == lastMove?.to {
+                    badge?.color.opacity(0.5) ?? Color.lastMove
                 }
             }
             .overlay {
@@ -272,6 +289,12 @@ struct BoardView: View {
         }
     }
 
+    private func badgePosition(for square: Square, size: CGFloat) -> CGPoint {
+        let center = center(of: square, size: size)
+        let radius = size * 0.25
+        return CGPoint(x: min(center.x + size / 2, size * 8 - radius), y: max(center.y - size / 2, radius))
+    }
+
     private func center(of square: Square, size: CGFloat) -> CGPoint {
         let (column, row) = cell(of: square)
         return CGPoint(x: (CGFloat(column) + 0.5) * size, y: (CGFloat(row) + 0.5) * size)
@@ -282,6 +305,13 @@ struct BoardView: View {
         let row = Int((point.y / size).rounded(.down))
         guard (0..<8).contains(column), (0..<8).contains(row) else { return nil }
         return Square(rawValue: isFlipped ? (7 - row) * 8 + 7 - column : row * 8 + column)
+    }
+}
+
+extension BoardView: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.state == rhs.state && lhs.lastMove == rhs.lastMove && lhs.arrow == rhs.arrow
+            && lhs.badge == rhs.badge && lhs.isFlipped == rhs.isFlipped
     }
 }
 

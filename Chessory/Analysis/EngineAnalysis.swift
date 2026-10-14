@@ -1,36 +1,19 @@
 import ChessRules
 import Observation
-import StockfishEngine
 
 @Observable
 final class EngineAnalysis {
-    private static let depth = 20
-
-    private var latest: EngineLine?
-    @ObservationIgnored private let engine = Engine()
-
-    var score: Evaluation.Score? {
-        latest?.score
-    }
+    private var lines: [String: EngineLine] = [:]
 
     func line(at state: GameState) -> EngineLine? {
-        latest?.state == state ? latest : nil
+        lines[state.fen]
     }
 
     func analyze(_ state: GameState) async {
-        guard let evaluations = try? await engine.analyze(fen: state.fen, depth: Self.depth) else { return }
-        for await evaluation in evaluations {
-            if let line = EngineLine(evaluation, at: state) {
-                latest = line
-            }
+        let fen = state.fen
+        guard (lines[fen]?.depth ?? 0) < EngineService.depth else { return }
+        for await line in await EngineService.shared.lines(at: state) where line.depth >= (lines[fen]?.depth ?? 0) {
+            lines[fen] = line
         }
-    }
-}
-
-private actor Engine {
-    private lazy var stockfish = Stockfish(threads: 2)
-
-    func analyze(fen: String, depth: Int) throws(InvalidPosition) -> AsyncStream<Evaluation> {
-        try stockfish.analyze(fen: fen, depth: depth)
     }
 }

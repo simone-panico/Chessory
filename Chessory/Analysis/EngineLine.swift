@@ -3,7 +3,7 @@ import ChessnutProtocol
 import Foundation
 import StockfishEngine
 
-struct EngineLine {
+nonisolated struct EngineLine: Sendable {
     let state: GameState
     let depth: Int
     let score: Evaluation.Score
@@ -11,14 +11,14 @@ struct EngineLine {
 
     init?(_ evaluation: Evaluation, at state: GameState) {
         var line = Game(start: state)
-        for uci in evaluation.principalVariation {
+        for uci in evaluation.principalVariation.prefix(8) {
             guard let move = line.state.legalMoves.first(where: { $0.uci == uci }) else { break }
             line.play(move)
         }
         guard !line.plies.isEmpty else { return nil }
         self.state = state
         depth = evaluation.depth
-        score = state.sideToMove == .white ? evaluation.score : evaluation.score.flipped
+        score = evaluation.score.relative(to: state.sideToMove)
         plies = line.plies
     }
 
@@ -27,7 +27,7 @@ struct EngineLine {
     }
 }
 
-extension Evaluation.Score {
+nonisolated extension Evaluation.Score {
     var text: String {
         switch self {
         case .centipawns(let value):
@@ -44,7 +44,19 @@ extension Evaluation.Score {
         }
     }
 
-    fileprivate var flipped: Self {
+    var expectedPoints: Double {
+        (winChance + 1) / 2
+    }
+
+    func expectedPoints(for side: PieceColor) -> Double {
+        side == .white ? expectedPoints : 1 - expectedPoints
+    }
+
+    func relative(to side: PieceColor) -> Self {
+        side == .white ? self : flipped
+    }
+
+    private var flipped: Self {
         switch self {
         case .centipawns(let value): .centipawns(-value)
         case .mate(in: let moves): .mate(in: -moves)
