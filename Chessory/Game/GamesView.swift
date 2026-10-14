@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct GamesView: View {
+    let canImport: Bool
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SavedGame.date, order: .reverse) private var games: [SavedGame]
     @State private var isImporting = false
@@ -38,14 +39,9 @@ struct GamesView: View {
                 GameDetailView(game: game)
             }
             .toolbar {
-                Menu("More", systemImage: "ellipsis") {
+                if canImport {
                     Button("Import games", systemImage: "square.and.arrow.down") {
                         isImporting = true
-                    }
-                    if !games.isEmpty {
-                        ShareLink(item: PGNExport(games: games), preview: SharePreview("Chessory games")) {
-                            Label("Export games", systemImage: "square.and.arrow.up")
-                        }
                     }
                 }
             }
@@ -74,24 +70,6 @@ struct GamesView: View {
             modelContext.insert(game)
         }
         return imported.count
-    }
-}
-
-private nonisolated struct PGNExport: Transferable {
-    let text: String
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .pgn) { export in
-            let url = URL.temporaryDirectory.appending(path: "Chessory games.pgn")
-            try export.text.write(to: url, atomically: true, encoding: .utf8)
-            return SentTransferredFile(url)
-        }
-    }
-}
-
-extension PGNExport {
-    @MainActor init(games: [SavedGame]) {
-        text = games.map(\.pgn).joined(separator: "\n")
     }
 }
 
@@ -126,6 +104,6 @@ private struct SavedGameRow: View {
 }
 
 #Preview {
-    GamesView()
+    GamesView(canImport: true)
         .modelContainer(for: SavedGame.self, inMemory: true)
 }

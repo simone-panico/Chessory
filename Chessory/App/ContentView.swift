@@ -7,14 +7,27 @@ struct ContentView: View {
     @Environment(GameRecorder.self) private var recorder
     @Environment(\.modelContext) private var modelContext
     @State private var sounds = ClockSoundPlayer()
+    @State private var tab = AppTab.play
+    @State private var gamesTaps = 0
+
+    private var selection: Binding<AppTab> {
+        Binding {
+            tab
+        } set: { selected in
+            if selected == .games {
+                gamesTaps += 1
+            }
+            tab = selected
+        }
+    }
 
     var body: some View {
-        TabView {
-            Tab("Play", systemImage: "checkerboard.rectangle") {
+        TabView(selection: selection) {
+            Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
                 PlayView()
             }
-            Tab("Games", systemImage: "clock.arrow.circlepath") {
-                GamesView()
+            Tab("Games", systemImage: "clock.arrow.circlepath", value: .games) {
+                GamesView(canImport: gamesTaps >= 10)
             }
         }
         .onChange(of: session.position) { _, position in
@@ -58,4 +71,8 @@ struct ContentView: View {
         .environment(BoardSession())
         .environment(GameRecorder())
         .modelContainer(for: SavedGame.self, inMemory: true)
+}
+
+private enum AppTab {
+    case play, games
 }
