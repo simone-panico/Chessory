@@ -9,6 +9,7 @@ final class SavedGame {
     var moves: [String] = []
     var pgn = ""
     var isTimeForfeit = false
+    var isImported = false
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
@@ -16,6 +17,18 @@ final class SavedGame {
 
     init(id: UUID) {
         self.id = id
+    }
+
+    convenience init(_ pgn: PGNGame) {
+        self.init(id: UUID())
+        isImported = true
+        date = pgn.tags.start ?? .now
+        moves = pgn.game.sanMoves
+        result = pgn.result
+        isTimeForfeit = pgn.tags.termination == "time forfeit"
+        timeControl = pgn.tags.timeControl.flatMap(TimeControl.init(rawValue:))
+        clocks = pgn.clocks
+        self.pgn = pgn.game.pgn(tags: pgn.tags, result: pgn.result, clocks: pgn.clocks)
     }
 
     var result: GameResult {
@@ -49,5 +62,18 @@ final class SavedGame {
         case .draw: "Draw"
         case .ongoing: "Unfinished"
         }
+    }
+}
+
+private extension PGNTags {
+    var start: Date? {
+        let date = date.split(separator: ".").compactMap { Int($0) }
+        guard date.count == 3 else { return nil }
+        var components = DateComponents(year: date[0], month: date[1], day: date[2])
+        let time = (time ?? "").split(separator: ":").compactMap { Int($0) }
+        if time.count == 3 {
+            (components.hour, components.minute, components.second) = (time[0], time[1], time[2])
+        }
+        return Calendar.current.date(from: components)
     }
 }

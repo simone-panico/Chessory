@@ -27,11 +27,15 @@ final class GameRecorder {
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
     var mode = PlayMode.board
-    var tags = PGNTags(event: "Casual game", date: GameRecorder.today())
+    var tags = PGNTags(event: "Casual game")
     private(set) var boardPosition: Position?
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     private var ending: Ending?
+
+    init() {
+        stamp()
+    }
 
     var sanMoves: [String] { game.sanMoves }
     var isEmpty: Bool { game.plies.isEmpty && clock.phase == .idle }
@@ -197,13 +201,14 @@ final class GameRecorder {
         clocks.removeAll()
         clock.reset()
         ending = nil
-        tags.date = Self.today()
+        stamp()
         id = UUID()
         isSaved = false
     }
 
-    private static func today() -> String {
-        let components = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-        return String(format: "%04d.%02d.%02d", components.year!, components.month!, components.day!)
+    private func stamp() {
+        let now = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: .now)
+        tags.date = String(format: "%04d.%02d.%02d", now.year!, now.month!, now.day!)
+        tags.time = String(format: "%02d:%02d:%02d", now.hour!, now.minute!, now.second!)
     }
 }

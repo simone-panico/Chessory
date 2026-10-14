@@ -7,15 +7,34 @@ struct ContentView: View {
     @Environment(GameRecorder.self) private var recorder
     @Environment(\.modelContext) private var modelContext
     @State private var sounds = ClockSoundPlayer()
+    @State private var tab = AppTab.play
+    @State private var gamesTaps = 0
+    @State private var isImportPresented = false
+
+    private var selection: Binding<AppTab> {
+        Binding {
+            tab
+        } set: { selected in
+            gamesTaps = selected == .games ? gamesTaps + 1 : 0
+            if gamesTaps == 10 {
+                gamesTaps = 0
+                isImportPresented = true
+            }
+            tab = selected
+        }
+    }
 
     var body: some View {
-        TabView {
-            Tab("Play", systemImage: "checkerboard.rectangle") {
+        TabView(selection: selection) {
+            Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
                 PlayView()
             }
-            Tab("Games", systemImage: "clock.arrow.circlepath") {
+            Tab("Games", systemImage: "clock.arrow.circlepath", value: .games) {
                 GamesView()
             }
+        }
+        .sheet(isPresented: $isImportPresented) {
+            PGNImportSheet()
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)
@@ -58,4 +77,8 @@ struct ContentView: View {
         .environment(BoardSession())
         .environment(GameRecorder())
         .modelContainer(for: SavedGame.self, inMemory: true)
+}
+
+private enum AppTab {
+    case play, games
 }

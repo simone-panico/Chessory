@@ -42,8 +42,18 @@ private struct SavedGameRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(game.title)
-                    .font(.headline)
+                HStack(spacing: 6) {
+                    Text(game.title)
+                        .font(.headline)
+                    if game.isImported {
+                        Text("IMPORTED")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.quaternary, in: .capsule)
+                    }
+                }
                 Text(game.date, format: .dateTime.day().month().year().hour().minute())
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
