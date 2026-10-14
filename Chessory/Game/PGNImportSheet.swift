@@ -55,9 +55,12 @@ struct PGNImportSheet: View {
     }
 
     private func importGames() {
-        let existing = Set(games.map(\.pgn))
+        var existing = Set(games.map(\.pgn))
         let pgn = text.replacing(/[“”„]/, with: "\"").replacing(/[–—]/, with: "-")
-        let imported = PGNGame.all(in: pgn).map(SavedGame.init).filter { !existing.contains($0.pgn) }
+        let imported = PGNGame.all(in: pgn)
+            .filter { $0.game.start == .initial }
+            .map(SavedGame.init)
+            .filter { existing.insert($0.pgn).inserted }
         guard !imported.isEmpty else {
             hasFailed = true
             return

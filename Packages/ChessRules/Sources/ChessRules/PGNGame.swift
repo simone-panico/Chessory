@@ -11,13 +11,18 @@ public struct PGNGame: Equatable, Sendable {
         var builder = Builder()
         var scanner = Scanner(text)
         for token in scanner.tokens() {
-            if case .tag(let key, let value) = token {
+            switch token {
+            case .tag(let key, let value):
                 if builder.hasMovetext {
                     games.append(builder.finished())
                     builder = Builder()
                 }
                 builder.tags[key] = value
-            } else {
+            case .result:
+                builder.apply(token)
+                games.append(builder.finished())
+                builder = Builder()
+            case .comment, .move:
                 builder.apply(token)
             }
         }
@@ -44,6 +49,9 @@ private struct Builder {
     private var isBroken = false
 
     mutating func apply(_ token: Token) {
+        if case .comment = token, !hasMovetext {
+            return
+        }
         if !hasMovetext {
             hasMovetext = true
             game = Game(start: tags["FEN"].flatMap(GameState.init(fen:)) ?? .initial)
@@ -77,7 +85,8 @@ private struct Builder {
 
     private static func clock(in comment: String) -> Duration? {
         guard let match = comment.firstMatch(of: /\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/),
-              let hours = Int(match.1), let minutes = Int(match.2), let seconds = Double(match.3) else { return nil }
+              let hours = Int(match.1), let minutes = Int(match.2), let seconds = Double(match.3),
+              hours < 1000, minutes < 60, seconds < 60 else { return nil }
         return .seconds(hours * 3600 + minutes * 60) + .seconds(seconds)
     }
 }
@@ -127,7 +136,7 @@ private struct Scanner {
             case "$":
                 index += 1
                 _ = read(\.isNumber)
-            case ")":
+            case ")", "]", "}":
                 index += 1
             case _ where character.isWhitespace:
                 index += 1
@@ -184,6 +193,8 @@ private struct Scanner {
             case "{":
                 _ = read { $0 != "}" }
                 index += 1
+            case ";":
+                _ = read { !$0.isNewline }
             default:
                 break
             }
@@ -191,7 +202,7 @@ private struct Scanner {
     }
 
     private mutating func word() -> Token? {
-        let text = read { !$0.isWhitespace && !"[]{}();".contains($0) }
+        let text = read { !$0.isWhitespace && !"[]{}();$".contains($0) }
         if let result = GameResult(rawValue: text) {
             return .result(result)
         }
