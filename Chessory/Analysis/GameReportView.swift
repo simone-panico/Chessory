@@ -9,46 +9,45 @@ struct GameReportView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 12) {
-                        accuracy(of: .white)
-                        accuracy(of: .black)
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-                Section {
-                    EvaluationGraph(points: review.evaluations, count: review.evaluations.count)
-                        .frame(height: 96)
-                        .listRowInsets(EdgeInsets())
-                }
-                if let opening = review.opening {
-                    Section("Opening") {
-                        Text(opening)
-                    }
-                }
-                Section {
-                    ForEach(MoveClassification.allCases, id: \.self) { classification in
+            VStack(spacing: 0) {
+                EvaluationGraph(points: review.evaluations, count: review.evaluations.count)
+                    .frame(height: 96)
+                List {
+                    Section {
                         HStack(spacing: 12) {
-                            Text(classification.title)
-                                .font(.headline)
-                            Spacer()
-                            count(of: classification, by: .white)
-                            MoveClassificationBadge(classification: classification, size: 28)
-                            count(of: classification, by: .black)
+                            accuracy(of: .white)
+                            accuracy(of: .black)
                         }
-                        .padding(.vertical, 2)
-                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
-                } header: {
-                    HStack(spacing: 12) {
-                        Text("Moves")
-                        Spacer()
-                        king(.white)
-                        Color.clear
-                            .frame(width: 28)
-                        king(.black)
+                    if let opening = review.opening {
+                        Section("Opening") {
+                            Text(opening)
+                        }
+                    }
+                    Section {
+                        ForEach(MoveClassification.allCases, id: \.self) { classification in
+                            HStack(spacing: 12) {
+                                Text(classification.title)
+                                    .font(.headline)
+                                Spacer()
+                                count(of: classification, by: .white)
+                                MoveClassificationBadge(classification: classification, size: 28)
+                                count(of: classification, by: .black)
+                            }
+                            .padding(.vertical, 2)
+                            .listRowSeparator(.hidden)
+                        }
+                    } header: {
+                        HStack(spacing: 12) {
+                            Text("Moves")
+                            Spacer()
+                            king(.white)
+                            Color.clear
+                                .frame(width: 28)
+                            king(.black)
+                        }
                     }
                 }
             }

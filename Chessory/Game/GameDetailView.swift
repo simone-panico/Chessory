@@ -165,18 +165,16 @@ struct GameDetailView: View {
     private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
         if let reviewer {
             EvaluationGraph(points: reviewer.evaluations, count: reviewer.total)
-                .frame(height: Self.infoHeight)
-                .clipShape(.rect(cornerRadius: 8))
+                .frame(height: Self.infoHeight + 24)
                 .overlay(alignment: .topLeading) {
                     Text("Reviewing game")
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.thinMaterial, in: .capsule)
-                        .padding(6)
+                        .padding(10)
                 }
-                .padding(.vertical, 12)
-                .card()
+                .clipShape(.rect(cornerRadius: 18))
         } else if analysis != nil {
             infoCard(cardTitle(current, classification: classification), badge: classification) {
                 EngineLineView(line: engineLine, state: state)
