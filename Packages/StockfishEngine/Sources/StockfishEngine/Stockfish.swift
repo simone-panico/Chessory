@@ -58,6 +58,10 @@ public final class Stockfish {
     public func stop() {
         sf_stop(engine)
     }
+
+    public func setThreads(_ count: Int) {
+        sf_set_option(engine, "Threads", String(count))
+    }
 }
 
 private final class Output: Sendable {

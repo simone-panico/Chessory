@@ -95,9 +95,19 @@ final class GameRecorder {
         clocks.removeSubrange((game.plies.count - (played ? 1 : 0))...)
         if played {
             clocks.append(clock.remaining(for: game.state.sideToMove.opponent))
+            evaluateInBackground()
         }
         if isOver {
             clock.pause()
+        }
+    }
+
+    private func evaluateInBackground() {
+        let positions = [game.start, game.state]
+        Task {
+            for position in positions {
+                await EngineService.shared.evaluate(position)
+            }
         }
     }
 
