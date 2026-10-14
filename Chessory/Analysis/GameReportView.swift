@@ -29,22 +29,24 @@ struct GameReportView: View {
                 }
                 Section {
                     ForEach(MoveClassification.allCases, id: \.self) { classification in
-                        HStack {
-                            count(of: classification, by: .white)
-                            Spacer()
-                            MoveClassificationBadge(classification: classification)
+                        HStack(spacing: 12) {
                             Text(classification.title)
-                                .frame(width: 100, alignment: .leading)
+                                .font(.headline)
                             Spacer()
+                            count(of: classification, by: .white)
+                            MoveClassificationBadge(classification: classification, size: 28)
                             count(of: classification, by: .black)
                         }
+                        .padding(.vertical, 2)
+                        .listRowSeparator(.hidden)
                     }
                 } header: {
-                    HStack {
-                        king(.white)
-                        Spacer()
+                    HStack(spacing: 12) {
                         Text("Moves")
                         Spacer()
+                        king(.white)
+                        Color.clear
+                            .frame(width: 28)
                         king(.black)
                     }
                 }
@@ -86,14 +88,17 @@ struct GameReportView: View {
         Image(Piece(color: side, kind: .king).assetName)
             .resizable()
             .frame(width: 22, height: 22)
-            .frame(width: 40)
+            .frame(width: 44)
             .accessibilityLabel(side.name)
     }
 
     private func count(of classification: MoveClassification, by side: PieceColor) -> some View {
         Text(review.count(of: classification, by: side), format: .number)
+            .font(.title3.weight(.bold))
+            .fontDesign(.rounded)
             .monospacedDigit()
-            .frame(width: 40)
+            .foregroundStyle(classification.color)
+            .frame(width: 44)
             .accessibilityLabel("\(side.name) \(classification.title)")
     }
 }
