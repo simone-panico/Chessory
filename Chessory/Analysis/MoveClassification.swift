@@ -70,6 +70,5 @@ struct MoveClassificationBadge: View {
         .foregroundStyle(.white)
         .frame(width: size, height: size)
         .background(classification.color, in: .circle)
-        .accessibilityLabel(classification.title)
     }
 }

@@ -23,6 +23,5 @@ struct EvaluationGraph: View {
             midline.addLine(to: CGPoint(x: size.width, y: size.height / 2))
             context.stroke(midline, with: .color(.gray.opacity(0.6)), lineWidth: 1)
         }
-        .accessibilityLabel("Evaluation graph")
     }
 }

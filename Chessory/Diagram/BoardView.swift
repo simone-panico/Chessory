@@ -104,7 +104,7 @@ struct BoardView: View {
                             Circle()
                                 .strokeBorder(.white, lineWidth: size * 0.03)
                         }
-                        .keyframeAnimator(initialValue: Spin(), trigger: spinTrigger) { badge, spin in
+                        .keyframeAnimator(initialValue: Spin(), trigger: isFlipped) { badge, spin in
                             badge.rotationEffect(.degrees(-spin.angle))
                         } keyframes: { _ in
                             Self.spin
