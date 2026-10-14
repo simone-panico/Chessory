@@ -6,21 +6,19 @@ import StockfishEngine
 final class EngineAnalysis {
     private static let depth = 16
 
-    private var latest: EngineLine?
+    private var lines: [String: EngineLine] = [:]
     @ObservationIgnored private let engine = Engine(threads: 1)
 
-    var score: Evaluation.Score? {
-        latest?.score
-    }
-
     func line(at state: GameState) -> EngineLine? {
-        latest?.state == state ? latest : nil
+        lines[state.fen]
     }
 
     func analyze(_ state: GameState) async {
-        guard let lines = try? await engine.lines(at: state, depth: Self.depth) else { return }
-        for await line in lines {
-            latest = line
+        let fen = state.fen
+        guard (lines[fen]?.depth ?? 0) < Self.depth else { return }
+        guard let stream = try? await engine.lines(at: state, depth: Self.depth) else { return }
+        for await line in stream where line.depth >= (lines[fen]?.depth ?? 0) {
+            lines[fen] = line
         }
     }
 }

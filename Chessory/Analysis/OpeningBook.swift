@@ -2,6 +2,8 @@ import ChessRules
 import Foundation
 
 struct OpeningBook {
+    static let shared = OpeningBook()
+
     private let names: [String: String]
 
     init() {

@@ -84,7 +84,7 @@ struct GameDetailView: View {
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
-        let classification = exploration == nil && ply > 0 ? review?.moves[ply - 1].classification : nil
+        let classification = ply > 0 ? classification(of: ply - 1, in: line) : nil
         let board = BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
             play(move, replay: replay)
         }
@@ -97,7 +97,7 @@ struct GameDetailView: View {
                         .padding(.top, isFinished ? EvalBar.height : 0)
                         .overlay(alignment: .top) {
                             if isFinished {
-                                EvalBar(score: analysis?.score, state: state)
+                                EvalBar(score: engineLine?.score, state: state)
                             }
                         }
                     VStack(spacing: 12) {
@@ -111,7 +111,7 @@ struct GameDetailView: View {
             } else {
                 VStack(spacing: 0) {
                     if isFinished {
-                        EvalBar(score: analysis?.score, state: state)
+                        EvalBar(score: engineLine?.score, state: state)
                     }
                     infoCard(current, classification: classification, engineLine: engineLine, state: state)
                         .padding(.horizontal)
@@ -132,6 +132,19 @@ struct GameDetailView: View {
             await analysis?.analyze(state)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: state)
+    }
+
+    private func classification(of index: Int, in line: Game) -> MoveClassification? {
+        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
+        if index < reviewed {
+            return review?.moves[index].classification
+        }
+        let played = line.plies[index]
+        let before = index == 0 ? line.start : line.plies[index - 1].state
+        guard let analysis, let beforeLine = analysis.line(at: before) else { return nil }
+        let after = analysis.line(at: played.state)
+        guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { return nil }
+        return MoveClassifier.classify(played, before: beforeLine, after: after).classification
     }
 
     private func play(_ move: Move, replay: Game) {
@@ -270,12 +283,12 @@ struct GameDetailView: View {
                         moveChip(
                             line.plies[index],
                             index: index,
-                            classification: index < reviewed ? review?.moves[index].classification : nil,
-                            isExplored: index >= reviewed && exploration != nil
+                            classification: classification(of: index, in: line),
+                            isExplored: index >= reviewed
                         )
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 20)
             }
             .scrollIndicators(.hidden)
             .mask {
@@ -291,6 +304,9 @@ struct GameDetailView: View {
                 scrollToCurrentMove(proxy)
             }
             .onChange(of: review == nil) { _, _ in
+                scrollToCurrentMove(proxy)
+            }
+            .onChange(of: line.plies.count) { _, _ in
                 scrollToCurrentMove(proxy)
             }
         }
