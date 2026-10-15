@@ -85,10 +85,11 @@ struct GameDetailView: View {
 
     private func content(_ replay: Game) -> some View {
         let line = exploration ?? replay
+        let classifications = classifications(in: line)
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
-        let classification = ply > 0 ? classification(of: ply - 1, in: line) : nil
+        let classification = ply > 0 ? classifications[ply - 1] : nil
         let board = BoardView(state: state, lastMove: current?.move, arrow: engineLine?.bestMove, badge: classification, isFlipped: isFlipped) { move in
             play(move, replay: replay)
         }
@@ -108,7 +109,7 @@ struct GameDetailView: View {
                         infoCard(current, classification: classification, engineLine: engineLine, state: state)
                         clocks(sideToMove: state.sideToMove)
                         Spacer(minLength: 0)
-                        controls(line)
+                        controls(line, classifications: classifications)
                     }
                     .padding()
                 }
@@ -124,7 +125,7 @@ struct GameDetailView: View {
                     VStack(spacing: 12) {
                         clocks(sideToMove: state.sideToMove)
                         Spacer(minLength: 0)
-                        controls(line)
+                        controls(line, classifications: classifications)
                     }
                     .padding()
                 }
@@ -138,17 +139,20 @@ struct GameDetailView: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: state)
     }
 
-    private func classification(of index: Int, in line: Game) -> MoveClassification? {
+    private func classifications(in line: Game) -> [MoveClassification?] {
         let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        if index < reviewed {
-            return review?.moves[index].classification
+        var classifications = line.plies.indices.map { $0 < reviewed ? review?.moves[$0].classification : nil }
+        guard let analysis else { return classifications }
+        for index in reviewed ..< line.plies.count {
+            let played = line.plies[index]
+            let before = index == 0 ? line.start : line.plies[index - 1].state
+            guard let beforeLine = analysis.line(at: before) else { continue }
+            let after = analysis.line(at: played.state)
+            guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { continue }
+            let previous = index > 0 ? classifications[index - 1] : nil
+            classifications[index] = MoveClassifier.classify(played, before: beforeLine, after: after, previous: previous).classification
         }
-        let played = line.plies[index]
-        let before = index == 0 ? line.start : line.plies[index - 1].state
-        guard let analysis, let beforeLine = analysis.line(at: before) else { return nil }
-        let after = analysis.line(at: played.state)
-        guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { return nil }
-        return MoveClassifier.classify(played, before: beforeLine, after: after).classification
+        return classifications
     }
 
     private func play(_ move: Move, replay: Game) {
@@ -251,7 +255,7 @@ struct GameDetailView: View {
         return index.map { clocks[$0] } ?? game.timeControl?.base
     }
 
-    private func controls(_ line: Game) -> some View {
+    private func controls(_ line: Game, classifications: [MoveClassification?]) -> some View {
         let last = line.plies.count
         return VStack(spacing: 10) {
             if exploration != nil {
@@ -267,13 +271,13 @@ struct GameDetailView: View {
             }
             HStack(spacing: 6) {
                 step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
-                moveStrip(line)
+                moveStrip(line, classifications: classifications)
                 step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
             }
         }
     }
 
-    private func moveStrip(_ line: Game) -> some View {
+    private func moveStrip(_ line: Game, classifications: [MoveClassification?]) -> some View {
         let reviewed = exploration == nil ? line.plies.count : branch ?? 0
         return ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -282,7 +286,7 @@ struct GameDetailView: View {
                         moveChip(
                             line.plies[index],
                             index: index,
-                            classification: classification(of: index, in: line),
+                            classification: classifications[index],
                             isExplored: index >= reviewed
                         )
                     }

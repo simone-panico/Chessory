@@ -26,7 +26,7 @@ final class GameReviewer {
             let after = await evaluate(ply.state)
             guard !Task.isCancelled, let before = previous else { return nil }
             evaluations.append(after?.score.expectedPoints ?? ply.state.result.points(for: .white))
-            let (classification, loss) = MoveClassifier.classify(ply, before: before, after: after)
+            let (classification, loss) = MoveClassifier.classify(ply, before: before, after: after, previous: moves.last?.classification)
             moves.append(GameReview.Move(classification: classification, accuracy: Self.accuracy(loss: loss)))
             previous = after
         }

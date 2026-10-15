@@ -47,7 +47,7 @@ SFEngine *sf_create(const char *networkDirectory, void *context, SFInfoCallback 
         }
         else
             value = info.score.get<Score::InternalUnits>().value;
-        onInfo(context, info.depth, isMate, value, std::string(info.pv).c_str());
+        onInfo(context, info.depth, (int) info.multiPV, isMate, value, std::string(info.pv).c_str());
     });
     sf->engine.set_on_bestmove([=](std::string_view, std::string_view) { onFinished(context); });
     return sf;

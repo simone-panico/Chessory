@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 typedef struct SFEngine SFEngine;
-typedef void (*SFInfoCallback)(void *context, int depth, bool isMate, int value, const char *pv);
+typedef void (*SFInfoCallback)(void *context, int depth, int rank, bool isMate, int value, const char *pv);
 typedef void (*SFFinishedCallback)(void *context);
 
 SFEngine *sf_create(const char *networkDirectory, void *context, SFInfoCallback onInfo, SFFinishedCallback onFinished);
