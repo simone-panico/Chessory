@@ -3,18 +3,32 @@ import ChessRules
 import StockfishEngine
 
 enum MoveClassifier {
-    static func classify(_ ply: Game.Ply, before: EngineLine, after: EngineLine?) -> (classification: MoveClassification, loss: Double) {
+    static func classify(_ ply: Game.Ply, before: EngineLine, after: EngineLine?, previous: MoveClassification?) -> (classification: MoveClassification, loss: Double) {
         let mover = before.state.sideToMove
         let afterPoints = after?.score.expectedPoints(for: mover) ?? ply.state.result.points(for: mover)
         let loss = max(0, before.score.expectedPoints(for: mover) - afterPoints)
-        return (classification(of: ply, before: before, after: after, loss: loss), loss)
+        return (classification(of: ply, before: before, after: after, previous: previous, loss: loss), loss)
     }
 
-    private static func classification(of ply: Game.Ply, before: EngineLine, after: EngineLine?, loss: Double) -> MoveClassification {
+    private static func classification(of ply: Game.Ply, before: EngineLine, after: EngineLine?, previous: MoveClassification?, loss: Double) -> MoveClassification {
         if before.state.legalMoves.count == 1 { return .forced }
         if OpeningBook.shared.name(of: ply.state) != nil { return .book }
-        if ply.state.isCheckmate || ply.move == before.bestMove { return .best }
-        guard let after else { return classification(loss: loss) }
+        if ply.state.isCheckmate { return .best }
+        let base: MoveClassification = ply.move == before.bestMove ? .best : bucket(of: ply, before: before, after: after, loss: loss)
+        switch base {
+        case .inaccuracy, .mistake, .blunder:
+            return isMiss(before: before, previous: previous) ? .miss : base
+        case .best, .excellent:
+            guard isCandidate(ply, before: before, after: after) else { return base }
+            if base == .best, isBrilliant(ply, before: before) { return .brilliant }
+            return isGreat(ply, before: before, after: after) ? .great : base
+        default:
+            return base
+        }
+    }
+
+    private static func bucket(of ply: Game.Ply, before: EngineLine, after: EngineLine?, loss: Double) -> MoveClassification {
+        guard let after else { return bucket(loss: loss) }
         let mover = before.state.sideToMove
         switch (before.score.relative(to: mover), after.score.relative(to: mover)) {
         case (.mate(in: let movesBefore), .mate(in: let movesAfter)):
@@ -37,11 +51,11 @@ enum MoveClassifier {
             default: .blunder
             }
         default:
-            return classification(loss: loss)
+            return bucket(loss: loss)
         }
     }
 
-    private static func classification(loss: Double) -> MoveClassification {
+    private static func bucket(loss: Double) -> MoveClassification {
         switch loss {
         case ..<0.01: .best
         case ..<0.02: .excellent
@@ -49,6 +63,49 @@ enum MoveClassifier {
         case ..<0.10: .inaccuracy
         case ..<0.20: .mistake
         default: .blunder
+        }
+    }
+
+    private static func isMiss(before: EngineLine, previous: MoveClassification?) -> Bool {
+        guard previous == .mistake || previous == .blunder else { return false }
+        return before.score.expectedPoints(for: before.state.sideToMove) >= 0.7
+    }
+
+    private static func isCandidate(_ ply: Game.Ply, before: EngineLine, after: EngineLine?) -> Bool {
+        let mover = before.state.sideToMove
+        let afterScore = after?.score.relative(to: mover) ?? .centipawns(0)
+        let alternative = before.secondScore?.relative(to: mover) ?? afterScore
+        return !alternative.isAtLeast(700) && afterScore.isAtLeast(0) && ply.move.promotion != .queen && !before.state.isInCheck
+    }
+
+    private static func isGreat(_ ply: Game.Ply, before: EngineLine, after: EngineLine?) -> Bool {
+        let mover = before.state.sideToMove
+        guard let second = before.secondScore else { return false }
+        if case .mate(in: let moves)? = after?.score.relative(to: mover), moves > 0 { return false }
+        if let captured = before.state.capturedSquare(by: ply.move), !before.state.position.isSafe(captured) { return false }
+        return before.score.expectedPoints(for: mover) - second.expectedPoints(for: mover) >= 0.1
+    }
+
+    private static func isBrilliant(_ ply: Game.Ply, before: EngineLine) -> Bool {
+        guard ply.move.promotion == nil else { return false }
+        let mover = before.state.sideToMove
+        let captured = before.state.capturedSquare(by: ply.move).map { before.state.position[$0]!.kind }
+        let unsafeBefore = before.state.position.unsafePieces(of: mover)
+        let unsafeAfter = ply.state.position.unsafePieces(of: mover, captured: captured)
+        if !ply.state.isInCheck, unsafeAfter.count < unsafeBefore.count { return false }
+        if unsafeAfter.allSatisfy({ capturingLeavesCounterThreat(on: $0, in: ply.state) }) { return false }
+        let trappedBefore = unsafeBefore.filter { before.state.position.isTrapped($0) }
+        let trappedAfter = unsafeAfter.filter { ply.state.position.isTrapped($0) }
+        return trappedAfter.count < unsafeAfter.count && !trappedBefore.contains(ply.move.from) && trappedAfter.count >= trappedBefore.count
+    }
+
+    private static func capturingLeavesCounterThreat(on square: Square, in state: GameState) -> Bool {
+        let threatened = state.position[square]!.kind.value
+        return state.legalMoves.filter { $0.to == square }.allSatisfy { capture in
+            let next = state.applying(capture)
+            let hanging = next.position.unsafePieces(of: state.sideToMove).contains { $0 != square && next.position[$0]!.kind.value >= threatened }
+            let matesNext = threatened < PieceKind.queen.value && next.legalMoves.contains { next.applying($0).isCheckmate }
+            return hanging || matesNext
         }
     }
 }

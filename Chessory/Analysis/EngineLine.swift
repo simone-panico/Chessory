@@ -8,6 +8,7 @@ nonisolated struct EngineLine: Sendable {
     let depth: Int
     let score: Evaluation.Score
     let plies: [Game.Ply]
+    private(set) var secondScore: Evaluation.Score?
 
     init?(_ evaluation: Evaluation, at state: GameState) {
         var line = Game(start: state)
@@ -24,6 +25,13 @@ nonisolated struct EngineLine: Sendable {
 
     var bestMove: Move {
         plies[0].move
+    }
+
+    func adding(secondLine evaluation: Evaluation) -> EngineLine? {
+        guard evaluation.depth == depth else { return nil }
+        var line = self
+        line.secondScore = evaluation.score.relative(to: state.sideToMove)
+        return line
     }
 }
 
@@ -54,6 +62,13 @@ nonisolated extension Evaluation.Score {
 
     func relative(to side: PieceColor) -> Self {
         side == .white ? self : flipped
+    }
+
+    func isAtLeast(_ centipawns: Int) -> Bool {
+        switch self {
+        case .centipawns(let value): value >= centipawns
+        case .mate(in: let moves): moves > 0
+        }
     }
 
     private var flipped: Self {

@@ -47,7 +47,10 @@ final class SavedGame {
     }
 
     var review: GameReview? {
-        get { reviewData.flatMap { try? JSONDecoder().decode(GameReview.self, from: $0) } }
+        get {
+            guard let reviewData, let review = try? JSONDecoder().decode(GameReview.self, from: reviewData), review.version == GameReview.currentVersion else { return nil }
+            return review
+        }
         set { reviewData = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 

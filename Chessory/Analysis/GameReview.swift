@@ -8,9 +8,19 @@ nonisolated struct GameReview: Codable {
         let accuracy: Double
     }
 
+    static let currentVersion = 2
+
+    let version: Int
     let moves: [Move]
     let evaluations: [Double]
     let opening: String?
+
+    init(moves: [Move], evaluations: [Double], opening: String?) {
+        version = Self.currentVersion
+        self.moves = moves
+        self.evaluations = evaluations
+        self.opening = opening
+    }
 
     func played(by side: PieceColor) -> [Move] {
         stride(from: side == .white ? 0 : 1, to: moves.count, by: 2).map { moves[$0] }
