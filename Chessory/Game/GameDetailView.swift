@@ -270,9 +270,9 @@ struct GameDetailView: View {
                 .buttonBorderShape(.capsule)
             }
             HStack(spacing: 6) {
-                step("Previous move", systemImage: "chevron.backward", to: ply - 1, last: last)
+                step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0, last: last)
                 moveStrip(line, classifications: classifications)
-                step("Next move", systemImage: "chevron.forward", to: ply + 1, last: last)
+                step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: last, last: last)
             }
         }
     }
@@ -344,7 +344,7 @@ struct GameDetailView: View {
         .id(index + 1)
     }
 
-    private func step(_ title: String, systemImage: String, to target: Int, last: Int) -> some View {
+    private func step(_ title: String, systemImage: String, to target: Int, onHold end: Int, last: Int) -> some View {
         Button {
             ply = target
         } label: {
@@ -356,6 +356,7 @@ struct GameDetailView: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .controlSize(.large)
+        .simultaneousGesture(LongPressGesture().onEnded { _ in ply = end })
         .disabled(!(0...last).contains(target) || target == ply)
     }
 }
