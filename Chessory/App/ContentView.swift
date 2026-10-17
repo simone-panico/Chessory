@@ -7,7 +7,7 @@ struct ContentView: View {
     @Environment(GameRecorder.self) private var recorder
     @Environment(FriendSharing.self) private var sharing
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<SavedGame> { !$0.isPublished }) private var unpublished: [SavedGame]
+    @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
@@ -26,8 +26,8 @@ struct ContentView: View {
         }
     }
 
-    private var pendingIDs: [UUID] {
-        sharing.status == .signedIn ? unpublished.map(\.id) : []
+    private var publishKey: [String] {
+        sharing.status == .signedIn ? games.map { "\($0.id) \($0.hasReview)" } : []
     }
 
     var body: some View {
@@ -45,8 +45,8 @@ struct ContentView: View {
         .task {
             sharing.signIn()
         }
-        .task(id: pendingIDs) {
-            await sharing.publish(unpublished)
+        .task(id: publishKey) {
+            await sharing.publish(games)
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)

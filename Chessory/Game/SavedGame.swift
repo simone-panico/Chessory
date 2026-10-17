@@ -10,7 +10,6 @@ final class SavedGame {
     var pgn = ""
     var isTimeForfeit = false
     var isImported = false
-    var isPublished = false
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
@@ -53,6 +52,10 @@ final class SavedGame {
             return review
         }
         set { reviewData = newValue.flatMap { try? JSONEncoder().encode($0) } }
+    }
+
+    var hasReview: Bool {
+        reviewData != nil
     }
 
     var moveCount: Int {

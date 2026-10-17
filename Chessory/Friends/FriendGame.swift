@@ -17,6 +17,7 @@ struct FriendGame: Identifiable {
         game.id = UUID(uuidString: record.recordID.recordName) ?? game.id
         game.isImported = false
         game.date = record["date"] as? Date ?? game.date
+        game.review = (record["review"] as? Data).flatMap { try? JSONDecoder().decode(GameReview.self, from: $0) }
         playerName = record["playerName"] as? String ?? ""
     }
 }
@@ -28,6 +29,10 @@ extension CKRecord {
         self["playerName"] = player.displayName
         self["date"] = game.date
         self["pgn"] = game.pgn
+        if let review = game.review {
+            self["review"] = try? JSONEncoder().encode(review)
+            self["reviewVersion"] = review.version
+        }
     }
 }
 
