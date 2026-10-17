@@ -1,0 +1,76 @@
+import SwiftUI
+
+struct FriendGamesList: View {
+    @Environment(FriendSharing.self) private var sharing
+    @State private var games: [FriendGame] = []
+    @State private var state = LoadState.loading
+
+    var body: some View {
+        List(games) { friendGame in
+            NavigationLink(value: friendGame.game) {
+                SavedGameRow(game: friendGame.game, playerName: friendGame.playerName)
+            }
+        }
+        .overlay {
+            if games.isEmpty {
+                placeholder
+            }
+        }
+        .task(id: sharing.status) {
+            await load()
+        }
+        .refreshable {
+            await load()
+        }
+    }
+
+    @ViewBuilder
+    private var placeholder: some View {
+        switch (sharing.status, state) {
+        case (.signedOut, _):
+            ContentUnavailableView(
+                "Game Center needed",
+                systemImage: "person.crop.circle.badge.exclamationmark",
+                description: Text("Sign in to Game Center in Settings to see your friends' games.")
+            )
+        case (.signingIn, _), (_, .loading):
+            ProgressView()
+        case (_, .accessDenied):
+            ContentUnavailableView(
+                "No access to friends",
+                systemImage: "person.2.slash",
+                description: Text("Allow Chessory to see your Game Center friends in Settings.")
+            )
+        case (_, .failed(let message)):
+            ContentUnavailableView(
+                "Couldn't load games",
+                systemImage: "exclamationmark.icloud",
+                description: Text(message)
+            )
+        case (_, .loaded):
+            ContentUnavailableView(
+                "No friend games yet",
+                systemImage: "person.2",
+                description: Text("Games your friends play will appear here.")
+            )
+        }
+    }
+
+    private func load() async {
+        guard sharing.status == .signedIn else { return }
+        do {
+            games = try await sharing.friendGames()
+            state = .loaded
+        } catch FriendSharing.FriendsError.accessDenied {
+            games = []
+            state = .accessDenied
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
+    }
+}
+
+private enum LoadState {
+    case loading, loaded, accessDenied
+    case failed(String)
+}

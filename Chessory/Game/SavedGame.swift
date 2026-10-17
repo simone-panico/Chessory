@@ -10,6 +10,7 @@ final class SavedGame {
     var pgn = ""
     var isTimeForfeit = false
     var isImported = false
+    var isPublished = false
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []

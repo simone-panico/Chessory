@@ -5,7 +5,9 @@ import SwiftUI
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @Environment(FriendSharing.self) private var sharing
     @Environment(\.modelContext) private var modelContext
+    @Query(filter: #Predicate<SavedGame> { !$0.isPublished }) private var unpublished: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
@@ -24,6 +26,10 @@ struct ContentView: View {
         }
     }
 
+    private var pendingIDs: [UUID] {
+        sharing.status == .signedIn ? unpublished.map(\.id) : []
+    }
+
     var body: some View {
         TabView(selection: selection) {
             Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
@@ -35,6 +41,12 @@ struct ContentView: View {
         }
         .sheet(isPresented: $isImportPresented) {
             PGNImportSheet()
+        }
+        .task {
+            sharing.signIn()
+        }
+        .task(id: pendingIDs) {
+            await sharing.publish(unpublished)
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)
@@ -76,6 +88,7 @@ struct ContentView: View {
     ContentView()
         .environment(BoardSession())
         .environment(GameRecorder())
+        .environment(FriendSharing())
         .modelContainer(for: SavedGame.self, inMemory: true)
 }
 
