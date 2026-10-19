@@ -54,6 +54,10 @@ final class SavedGame {
         set { reviewData = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
+    var hasReview: Bool {
+        reviewData != nil
+    }
+
     var moveCount: Int {
         (moves.count + 1) / 2
     }

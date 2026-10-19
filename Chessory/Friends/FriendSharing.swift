@@ -1,0 +1,124 @@
+import CloudKit
+import GameKit
+import UIKit
+
+@Observable
+final class FriendSharing {
+    enum Status {
+        case signingIn, signedIn, signedOut
+    }
+
+    enum FriendsError: Error {
+        case accessDenied
+    }
+
+    private static let batchSize = 100
+    private static let pendingDeletionsKey = "pendingSharedGameDeletions"
+
+    private(set) var status = Status.signingIn
+    private var publishedReviewVersions: [UUID: Int]?
+
+    private var database: CKDatabase {
+        CKContainer.default().publicCloudDatabase
+    }
+
+    private var pendingDeletions: Set<UUID> {
+        get { Set((UserDefaults.standard.stringArray(forKey: Self.pendingDeletionsKey) ?? []).compactMap(UUID.init(uuidString:))) }
+        set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: Self.pendingDeletionsKey) }
+    }
+
+    func signIn() {
+        GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, _ in
+            if let viewController {
+                UIApplication.shared.rootViewController?.present(viewController, animated: true)
+            }
+            self?.publishedReviewVersions = nil
+            self?.status = GKLocalPlayer.local.isAuthenticated ? .signedIn : .signedOut
+        }
+    }
+
+    func sync(_ games: [SavedGame]) async {
+        await deletePending()
+        guard status == .signedIn, !games.isEmpty else { return }
+        if publishedReviewVersions == nil {
+            publishedReviewVersions = try? await loadPublishedReviewVersions()
+        }
+        guard let published = publishedReviewVersions else { return }
+        let pending = games.filter { game in
+            guard let version = published[game.id] else { return true }
+            return version != GameReview.currentVersion && game.review != nil
+        }
+        for batch in pending.chunked(into: Self.batchSize) {
+            let records = batch.map { CKRecord(sharing: $0, by: GKLocalPlayer.local) }
+            guard let saved = try? await database.modifyRecords(saving: records, deleting: [], savePolicy: .allKeys).saveResults else { return }
+            for game in batch where (try? saved[CKRecord.ID(game: game.id)]?.get()) != nil {
+                publishedReviewVersions?[game.id] = game.review?.version ?? 0
+            }
+        }
+    }
+
+    func unpublish(_ id: UUID) async {
+        publishedReviewVersions?[id] = nil
+        pendingDeletions.insert(id)
+        await deletePending()
+    }
+
+    private func deletePending() async {
+        for batch in Array(pendingDeletions).chunked(into: Self.batchSize) {
+            guard let results = try? await database.modifyRecords(saving: [], deleting: batch.map { CKRecord.ID(game: $0) }).deleteResults else { return }
+            for id in batch where Self.isGone(results[CKRecord.ID(game: id)]) {
+                pendingDeletions.remove(id)
+            }
+        }
+    }
+
+    private static func isGone(_ result: Result<Void, any Error>?) -> Bool {
+        switch result {
+        case .success: true
+        case .failure(let error): (error as? CKError)?.code == .unknownItem
+        case nil: false
+        }
+    }
+
+    private func loadPublishedReviewVersions() async throws -> [UUID: Int] {
+        let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID == %@", GKLocalPlayer.local.gamePlayerID))
+        let records = try await fetchRecords(matching: query, desiredKeys: ["reviewVersion"])
+        return Dictionary(uniqueKeysWithValues: records.compactMap { record in
+            UUID(uuidString: record.recordID.recordName).map { ($0, record["reviewVersion"] as? Int ?? 0) }
+        })
+    }
+
+    private func fetchRecords(matching query: CKQuery, desiredKeys: [CKRecord.FieldKey]? = nil, limit: Int? = nil) async throws -> [CKRecord] {
+        let pageSize = limit ?? CKQueryOperation.maximumResults
+        var page = try await database.records(matching: query, desiredKeys: desiredKeys, resultsLimit: pageSize)
+        var records = page.matchResults.compactMap { try? $0.1.get() }
+        while let cursor = page.queryCursor, records.count < (limit ?? .max) {
+            page = try await database.records(continuingMatchFrom: cursor, desiredKeys: desiredKeys, resultsLimit: pageSize)
+            records += page.matchResults.compactMap { try? $0.1.get() }
+        }
+        return limit.map { Array(records.prefix($0)) } ?? records
+    }
+
+    func friendGames() async throws -> [FriendGame] {
+        let player = GKLocalPlayer.local
+        let access = try await player.loadFriendsAuthorizationStatus()
+        guard access != .denied, access != .restricted else { throw FriendsError.accessDenied }
+        let ids = try await player.loadFriends().map(\.gamePlayerID)
+        guard !ids.isEmpty else { return [] }
+        let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID IN %@", ids))
+        query.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        return try await fetchRecords(matching: query, limit: 100).compactMap(FriendGame.init(record:))
+    }
+}
+
+private extension UIApplication {
+    var rootViewController: UIViewController? {
+        connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+    }
+}
+
+private extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: size).map { Array(self[$0 ..< Swift.min($0 + size, count)]) }
+    }
+}

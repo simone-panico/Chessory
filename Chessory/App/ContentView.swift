@@ -5,7 +5,10 @@ import SwiftUI
 struct ContentView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @Environment(FriendSharing.self) private var sharing
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
@@ -24,6 +27,10 @@ struct ContentView: View {
         }
     }
 
+    private var syncKey: SyncKey {
+        SyncKey(isActive: scenePhase == .active, status: sharing.status, games: games.map { "\($0.id) \($0.hasReview)" })
+    }
+
     var body: some View {
         TabView(selection: selection) {
             Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
@@ -35,6 +42,14 @@ struct ContentView: View {
         }
         .sheet(isPresented: $isImportPresented) {
             PGNImportSheet()
+        }
+        .task {
+            sharing.signIn()
+        }
+        .task(id: syncKey) {
+            if scenePhase == .active {
+                await sharing.sync(games)
+            }
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)
@@ -76,9 +91,16 @@ struct ContentView: View {
     ContentView()
         .environment(BoardSession())
         .environment(GameRecorder())
+        .environment(FriendSharing())
         .modelContainer(for: SavedGame.self, inMemory: true)
 }
 
 private enum AppTab {
     case play, games
+}
+
+private struct SyncKey: Equatable {
+    let isActive: Bool
+    let status: FriendSharing.Status
+    let games: [String]
 }
