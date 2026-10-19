@@ -57,14 +57,21 @@ struct FriendGamesList: View {
     }
 
     private func load() async {
-        guard sharing.status == .signedIn else { return }
+        guard sharing.status == .signedIn else {
+            games = []
+            state = .loading
+            return
+        }
         do {
-            games = try await sharing.friendGames()
+            let loaded = try await sharing.friendGames()
+            guard !Task.isCancelled else { return }
+            games = loaded
             state = .loaded
         } catch FriendSharing.FriendsError.accessDenied {
             games = []
             state = .accessDenied
         } catch {
+            guard !Task.isCancelled else { return }
             state = .failed(error.localizedDescription)
         }
     }

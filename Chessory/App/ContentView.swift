@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(GameRecorder.self) private var recorder
     @Environment(FriendSharing.self) private var sharing
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
     @State private var tab = AppTab.play
@@ -26,8 +27,8 @@ struct ContentView: View {
         }
     }
 
-    private var publishKey: [String] {
-        sharing.status == .signedIn ? games.map { "\($0.id) \($0.hasReview)" } : []
+    private var syncKey: SyncKey {
+        SyncKey(isActive: scenePhase == .active, status: sharing.status, games: games.map { "\($0.id) \($0.hasReview)" })
     }
 
     var body: some View {
@@ -45,8 +46,10 @@ struct ContentView: View {
         .task {
             sharing.signIn()
         }
-        .task(id: publishKey) {
-            await sharing.publish(games)
+        .task(id: syncKey) {
+            if scenePhase == .active {
+                await sharing.sync(games)
+            }
         }
         .onChange(of: session.position) { _, position in
             recorder.observe(position)
@@ -94,4 +97,10 @@ struct ContentView: View {
 
 private enum AppTab {
     case play, games
+}
+
+private struct SyncKey: Equatable {
+    let isActive: Bool
+    let status: FriendSharing.Status
+    let games: [String]
 }
