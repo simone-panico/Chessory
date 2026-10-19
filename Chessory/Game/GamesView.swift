@@ -17,17 +17,20 @@ struct GamesView: View {
                     FriendGamesList()
                 }
             }
-            .safeAreaBar(edge: .top) {
-                Picker("Games", selection: $scope) {
-                    ForEach(GamesScope.allCases) { scope in
-                        Text(scope.title).tag(scope)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-            }
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .navigationTitle("Games")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Games", selection: $scope) {
+                        ForEach(GamesScope.allCases) { scope in
+                            Text(scope.title).tag(scope)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 240)
+                }
+            }
             .navigationDestination(for: SavedGame.self) { game in
                 GameDetailView(game: game)
             }
