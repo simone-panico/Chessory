@@ -9,7 +9,7 @@ struct GamesView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            ZStack {
                 switch scope {
                 case .mine:
                     myGames
