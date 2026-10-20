@@ -82,6 +82,7 @@ private enum GamesScope: CaseIterable, Identifiable {
 }
 
 struct SavedGameRow: View {
+    @Environment(FriendSharing.self) private var sharing
     let game: SavedGame
     var playerName: String?
 
@@ -89,13 +90,15 @@ struct SavedGameRow: View {
 
     var body: some View {
         let players = game.players
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if !players.isEmpty {
                 avatars(players)
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    title(players)
+                    Text(title(players))
+                        .font(.headline)
+                        .lineLimit(1)
                     if game.isImported {
                         Text("IMPORTED")
                             .font(.caption2.weight(.bold))
@@ -105,17 +108,12 @@ struct SavedGameRow: View {
                             .background(.quaternary, in: .capsule)
                     }
                 }
-                Group {
-                    if let status = status(players) {
-                        Text("\(status) · \(game.date, format: Self.dateFormat)")
-                    } else {
-                        Text(game.date, format: Self.dateFormat)
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                Text(game.date, format: Self.dateFormat)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 if let timeControl = game.timeControl {
                     Text(timeControl.label)
@@ -128,27 +126,18 @@ struct SavedGameRow: View {
         }
     }
 
-    @ViewBuilder
-    private func title(_ players: GamePlayers) -> some View {
+    private func title(_ players: GamePlayers) -> String {
         if players.isEmpty {
-            Text(playerName.map { "\($0) · \(game.title)" } ?? game.title)
-                .font(.headline)
-        } else if let winner = game.result.winner {
-            Text("\(Text(players.name(of: winner)).fontWeight(.semibold)) \(Text("vs \(players.name(of: winner.opponent))").foregroundStyle(.secondary))")
-                .lineLimit(1)
-        } else {
-            Text("\(players.name(of: .white)) \(Text("vs").foregroundStyle(.secondary)) \(players.name(of: .black))")
-                .lineLimit(1)
+            return playerName.map { "\($0) · \(game.title)" } ?? game.title
         }
-    }
-
-    private func status(_ players: GamePlayers) -> String? {
-        guard !players.isEmpty else { return nil }
-        if game.isTimeForfeit { return "On time" }
-        switch game.result {
-        case .draw: return "Draw"
-        case .ongoing: return "Unfinished"
-        case .whiteWins, .blackWins: return nil
+        guard let me = sharing.me, let side = [PieceColor.white, .black].first(where: { players[$0]?.id == me.id }) else {
+            return game.title
+        }
+        let opponent = players.name(of: side.opponent)
+        switch game.result.winner {
+        case side: return "Won vs \(opponent)"
+        case side.opponent: return "Lost vs \(opponent)"
+        default: return game.result == .draw ? "Draw vs \(opponent)" : "Unfinished vs \(opponent)"
         }
     }
 
@@ -165,9 +154,9 @@ struct SavedGameRow: View {
                         .fill(Color(.secondarySystemGroupedBackground))
                         .padding(-2)
                 }
-                .offset(x: 18, y: 8)
+                .offset(x: 14, y: 8)
         }
-        .frame(width: 48, height: 40, alignment: .topLeading)
+        .frame(width: 44, height: 40, alignment: .topLeading)
     }
 }
 

@@ -64,6 +64,7 @@ struct GamePlayersSheet: View {
                     Text(player.name)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
             .frame(maxWidth: .infinity)

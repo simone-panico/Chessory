@@ -44,11 +44,11 @@ struct SimulatorMenu: View {
 }
 
 extension Player {
-    static let sampleMe = sample("Simone", color: .teal)
+    static let sampleMe = sample("simone-panico", color: .teal)
     static let sampleFriends = [
         sample("Anna", color: .purple),
         sample("Luca", color: .orange),
-        sample("Marco", color: .indigo),
+        sample("massimiliano-bernasconi", color: .indigo),
         Player(id: "sample-Noah", name: "Noah"),
     ]
 

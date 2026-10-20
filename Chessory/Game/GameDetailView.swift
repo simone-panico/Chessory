@@ -39,17 +39,19 @@ struct GameDetailView: View {
     }
 
     private var ending: String? {
-        guard game.result != .ongoing, !game.isTimeForfeit, let replay else { return nil }
+        if game.result == .ongoing { return "Unfinished" }
+        if game.isTimeForfeit { return "Time out" }
+        guard let replay else { return nil }
         if replay.result == game.result {
-            return game.result == .draw ? "by stalemate" : "by checkmate"
+            return game.result == .draw ? "Stalemate" : "Checkmate"
         }
         guard !game.isImported else { return nil }
-        return game.result == .draw ? "by agreement" : "by resignation"
+        return game.result == .draw ? "Draw agreed" : "Resignation"
     }
 
     private var resultCaption: String {
-        let result = ending.map { "\(game.title) \($0)" } ?? game.title
-        return [result, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
+        guard let ending else { return subtitle }
+        return [ending, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var subtitle: String {
@@ -279,10 +281,18 @@ struct GameDetailView: View {
         return classification.map { "\(current.san) \($0.phrase)" } ?? current.san
     }
 
+    @ViewBuilder
     private func clocks(sideToMove: PieceColor) -> some View {
-        ViewThatFits(in: .horizontal) {
-            clocks(sideToMove: sideToMove, showsNames: true)
-            clocks(sideToMove: sideToMove, showsNames: false)
+        if players.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                clocks(sideToMove: sideToMove, showsNames: true)
+                clocks(sideToMove: sideToMove, showsNames: false)
+            }
+        } else {
+            HStack(spacing: 12) {
+                playerClock(.white, isActive: sideToMove == .white)
+                playerClock(.black, isActive: sideToMove == .black)
+            }
         }
     }
 
@@ -295,33 +305,51 @@ struct GameDetailView: View {
 
     private func clock(_ side: PieceColor, isActive: Bool, showsName: Bool) -> some View {
         let remaining = remaining(for: side)
-        let players = players
         return HStack(spacing: 8) {
-            if players.isEmpty {
-                Image(Piece(color: side, kind: .king).assetName)
-                    .resizable()
-                    .frame(width: 28, height: 28)
-            } else {
-                PlayerAvatar(player: players[side], size: 28, side: side, isWinner: side == game.result.winner)
-            }
+            Image(Piece(color: side, kind: .king).assetName)
+                .resizable()
+                .frame(width: 28, height: 28)
             if showsName {
-                Text(players.name(of: side))
+                Text(side.name)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
             }
             if let remaining {
-                Text(remaining.clockText)
-                    .font(.title3.weight(.semibold))
-                    .fontDesign(.rounded)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                clockText(remaining)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
         .card(isHighlighted: isActive)
+    }
+
+    private func playerClock(_ side: PieceColor, isActive: Bool) -> some View {
+        HStack(spacing: 10) {
+            PlayerAvatar(player: players[side], size: 28, side: side, isWinner: side == game.result.winner)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(players.name(of: side))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let remaining = remaining(for: side) {
+                    clockText(remaining)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
+        .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
+        .card(isHighlighted: isActive)
+    }
+
+    private func clockText(_ remaining: Duration) -> some View {
+        Text(remaining.clockText)
+            .font(.title3.weight(.semibold))
+            .fontDesign(.rounded)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 
     private func remaining(for side: PieceColor) -> Duration? {
