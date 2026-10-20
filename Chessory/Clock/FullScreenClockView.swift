@@ -99,7 +99,14 @@ struct FullScreenClockView: View {
     }
 
     private func half(_ side: PieceColor) -> some View {
-        ClockFace(side: side, remaining: clock.remaining(for: side), phase: clock.phase, caption: caption(for: side), isFlipped: side == clock.topSide)
+        ClockFace(
+            side: side,
+            remaining: clock.remaining(for: side),
+            phase: clock.phase,
+            caption: caption(for: side),
+            isFlipped: side == clock.topSide,
+            player: clock.phase == .idle ? recorder.players[side] : nil
+        )
             .onTapGesture {
                 press(side)
             }

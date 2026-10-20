@@ -16,6 +16,7 @@ final class FriendSharing {
     private static let pendingDeletionsKey = "pendingSharedGameDeletions"
 
     private(set) var status = Status.signingIn
+    private(set) var me: Player?
     private var publishedReviewVersions: [UUID: Int]?
 
     private var database: CKDatabase {
@@ -28,12 +29,30 @@ final class FriendSharing {
     }
 
     func signIn() {
+        loadMe()
         GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, _ in
             if let viewController {
                 UIApplication.shared.rootViewController?.present(viewController, animated: true)
             }
             self?.publishedReviewVersions = nil
             self?.status = GKLocalPlayer.local.isAuthenticated ? .signedIn : .signedOut
+            self?.loadMe()
+        }
+    }
+
+    private func loadMe() {
+        #if targetEnvironment(simulator)
+        if status != .signedIn {
+            me = .sampleMe
+            return
+        }
+        #endif
+        guard status == .signedIn else {
+            me = nil
+            return
+        }
+        Task {
+            me = await Player(GKLocalPlayer.local)
         }
     }
 
@@ -55,6 +74,11 @@ final class FriendSharing {
                 publishedReviewVersions?[game.id] = game.review?.version ?? 0
             }
         }
+    }
+
+    func republish(_ game: SavedGame) async {
+        publishedReviewVersions?[game.id] = nil
+        await sync([game])
     }
 
     func unpublish(_ id: UUID) async {
@@ -99,11 +123,34 @@ final class FriendSharing {
         return limit.map { Array(records.prefix($0)) } ?? records
     }
 
-    func friendGames() async throws -> [FriendGame] {
+    private func loadFriends() async throws -> [GKPlayer] {
         let player = GKLocalPlayer.local
         let access = try await player.loadFriendsAuthorizationStatus()
         guard access != .denied, access != .restricted else { throw FriendsError.accessDenied }
-        let ids = try await player.loadFriends().map(\.gamePlayerID)
+        return try await player.loadFriends()
+    }
+
+    func friends() async throws -> [Player] {
+        #if targetEnvironment(simulator)
+        if status != .signedIn {
+            return Player.sampleFriends
+        }
+        #endif
+        guard status == .signedIn else { return [] }
+        let friends = try await loadFriends()
+        let players = await withTaskGroup(of: Player.self) { group in
+            for friend in friends {
+                group.addTask {
+                    await Player(friend)
+                }
+            }
+            return await group.reduce(into: []) { $0.append($1) }
+        }
+        return players.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func friendGames() async throws -> [FriendGame] {
+        let ids = try await loadFriends().map(\.gamePlayerID)
         guard !ids.isEmpty else { return [] }
         let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID IN %@", ids))
         query.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]

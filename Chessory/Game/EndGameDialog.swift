@@ -19,10 +19,10 @@ private struct EndGameDialog: ViewModifier {
             if recorder.sanMoves.isEmpty {
                 Button("End game", role: .destructive, action: end)
             } else {
-                Button("White resigns") {
+                Button("\(recorder.players.name(of: .white)) resigns") {
                     recorder.resign(.white)
                 }
-                Button("Black resigns") {
+                Button("\(recorder.players.name(of: .black)) resigns") {
                     recorder.resign(.black)
                 }
                 Button("Draw agreed") {

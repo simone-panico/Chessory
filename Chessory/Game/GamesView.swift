@@ -1,3 +1,5 @@
+import ChessnutProtocol
+import ChessRules
 import SwiftData
 import SwiftUI
 
@@ -83,12 +85,17 @@ struct SavedGameRow: View {
     let game: SavedGame
     var playerName: String?
 
+    private static let dateFormat = Date.FormatStyle.dateTime.day().month().year().hour().minute()
+
     var body: some View {
-        HStack {
+        let players = game.players
+        HStack(spacing: 12) {
+            if !players.isEmpty {
+                avatars(players)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(playerName.map { "\($0) · \(game.title)" } ?? game.title)
-                        .font(.headline)
+                    title(players)
                     if game.isImported {
                         Text("IMPORTED")
                             .font(.caption2.weight(.bold))
@@ -98,9 +105,15 @@ struct SavedGameRow: View {
                             .background(.quaternary, in: .capsule)
                     }
                 }
-                Text(game.date, format: .dateTime.day().month().year().hour().minute())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if let status = status(players) {
+                        Text("\(status) · \(game.date, format: Self.dateFormat)")
+                    } else {
+                        Text(game.date, format: Self.dateFormat)
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -113,6 +126,48 @@ struct SavedGameRow: View {
             .foregroundStyle(.secondary)
             .monospacedDigit()
         }
+    }
+
+    @ViewBuilder
+    private func title(_ players: GamePlayers) -> some View {
+        if players.isEmpty {
+            Text(playerName.map { "\($0) · \(game.title)" } ?? game.title)
+                .font(.headline)
+        } else if let winner = game.result.winner {
+            Text("\(Text(players.name(of: winner)).fontWeight(.semibold)) \(Text("vs \(players.name(of: winner.opponent))").foregroundStyle(.secondary))")
+                .lineLimit(1)
+        } else {
+            Text("\(players.name(of: .white)) \(Text("vs").foregroundStyle(.secondary)) \(players.name(of: .black))")
+                .lineLimit(1)
+        }
+    }
+
+    private func status(_ players: GamePlayers) -> String? {
+        guard !players.isEmpty else { return nil }
+        if game.isTimeForfeit { return "On time" }
+        switch game.result {
+        case .draw: return "Draw"
+        case .ongoing: return "Unfinished"
+        case .whiteWins, .blackWins: return nil
+        }
+    }
+
+    private func avatars(_ players: GamePlayers) -> some View {
+        let winner = game.result.winner
+        let front = winner ?? .black
+        return ZStack(alignment: .topLeading) {
+            PlayerAvatar(player: players[front.opponent], size: 28)
+                .opacity(winner == nil ? 1 : 0.5)
+                .offset(y: 10)
+            PlayerAvatar(player: players[front], size: 30, isWinner: winner != nil)
+                .background {
+                    Circle()
+                        .fill(Color(.secondarySystemGroupedBackground))
+                        .padding(-2)
+                }
+                .offset(x: 18, y: 8)
+        }
+        .frame(width: 48, height: 40, alignment: .topLeading)
     }
 }
 
