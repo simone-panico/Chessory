@@ -10,7 +10,7 @@ struct GameReportView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                EvaluationGraph(points: review.evaluations, count: review.evaluations.count)
+                EvaluationGraph(points: review.evaluations, count: review.evaluations.count, classifications: review.moves.map(\.classification))
                     .frame(height: 96)
                 List {
                     Section {
