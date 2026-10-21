@@ -14,18 +14,33 @@ final class FriendSharing {
 
     private static let batchSize = 100
     private static let pendingDeletionsKey = "pendingSharedGameDeletions"
+    private static let pendingUpdatesKey = "pendingSharedGameUpdates"
 
     private(set) var status = Status.signingIn
     private(set) var me: Player?
     private var publishedReviewVersions: [UUID: Int]?
+    @ObservationIgnored private var republishing: Task<Void, Never>?
 
     private var database: CKDatabase {
         CKContainer.default().publicCloudDatabase
     }
 
     private var pendingDeletions: Set<UUID> {
-        get { Set((UserDefaults.standard.stringArray(forKey: Self.pendingDeletionsKey) ?? []).compactMap(UUID.init(uuidString:))) }
-        set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: Self.pendingDeletionsKey) }
+        get { Self.storedIDs(forKey: Self.pendingDeletionsKey) }
+        set { Self.store(newValue, forKey: Self.pendingDeletionsKey) }
+    }
+
+    private var pendingUpdates: Set<UUID> {
+        get { Self.storedIDs(forKey: Self.pendingUpdatesKey) }
+        set { Self.store(newValue, forKey: Self.pendingUpdatesKey) }
+    }
+
+    private static func storedIDs(forKey key: String) -> Set<UUID> {
+        Set((UserDefaults.standard.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    private static func store(_ ids: Set<UUID>, forKey key: String) {
+        UserDefaults.standard.set(ids.map(\.uuidString), forKey: key)
     }
 
     func signIn() {
@@ -63,8 +78,9 @@ final class FriendSharing {
             publishedReviewVersions = try? await loadPublishedReviewVersions()
         }
         guard let published = publishedReviewVersions else { return }
+        let updates = pendingUpdates
         let pending = games.filter { game in
-            guard let version = published[game.id] else { return true }
+            guard let version = published[game.id], !updates.contains(game.id) else { return true }
             return version != GameReview.currentVersion && game.review != nil
         }
         for batch in pending.chunked(into: Self.batchSize) {
@@ -72,17 +88,26 @@ final class FriendSharing {
             guard let saved = try? await database.modifyRecords(saving: records, deleting: [], savePolicy: .allKeys).saveResults else { return }
             for game in batch where (try? saved[CKRecord.ID(game: game.id)]?.get()) != nil {
                 publishedReviewVersions?[game.id] = game.review?.version ?? 0
+                pendingUpdates.remove(game.id)
             }
         }
     }
 
     func republish(_ game: SavedGame) async {
-        publishedReviewVersions?[game.id] = nil
-        await sync([game])
+        pendingUpdates.insert(game.id)
+        let previous = republishing
+        let upload = Task {
+            await previous?.value
+            pendingUpdates.insert(game.id)
+            await sync([game])
+        }
+        republishing = upload
+        await upload.value
     }
 
     func unpublish(_ id: UUID) async {
         publishedReviewVersions?[id] = nil
+        pendingUpdates.remove(id)
         pendingDeletions.insert(id)
         await deletePending()
     }

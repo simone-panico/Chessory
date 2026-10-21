@@ -15,7 +15,7 @@ final class SavedGame {
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
     private var reviewData: Data?
-    private var playersData: Data?
+    private(set) var playersData: Data?
 
     init(id: UUID) {
         self.id = id
@@ -58,7 +58,19 @@ final class SavedGame {
 
     var players: GamePlayers {
         get { playersData.flatMap { try? JSONDecoder().decode(GamePlayers.self, from: $0) } ?? GamePlayers() }
-        set { playersData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
+        set { playersData = newValue.isEmpty && playersData == nil ? nil : try? JSONEncoder().encode(newValue) }
+    }
+
+    func assign(_ player: Player?, to side: PieceColor) {
+        players[side] = player
+        guard let parsed = PGNGame.all(in: pgn).first else { return }
+        var tags = parsed.tags
+        if side == .white {
+            tags.white = player?.name ?? "?"
+        } else {
+            tags.black = player?.name ?? "?"
+        }
+        pgn = parsed.game.pgn(tags: tags, result: parsed.result, clocks: parsed.clocks)
     }
 
     var hasReview: Bool {

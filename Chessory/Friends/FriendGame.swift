@@ -30,8 +30,8 @@ extension CKRecord {
         self["playerName"] = player.displayName
         self["date"] = game.date
         self["pgn"] = game.pgn
-        if !game.players.isEmpty {
-            self["players"] = try? JSONEncoder().encode(game.players)
+        if let players = game.playersData {
+            self["players"] = players
         }
         if let review = game.review {
             self["review"] = try? JSONEncoder().encode(review)

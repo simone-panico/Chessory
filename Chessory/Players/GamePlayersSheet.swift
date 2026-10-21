@@ -77,7 +77,7 @@ struct GamePlayersSheet: View {
         Binding {
             game.players[side]
         } set: { player in
-            game.players[side] = player
+            game.assign(player, to: side)
             Task {
                 await sharing.republish(game)
             }
