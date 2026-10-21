@@ -28,6 +28,8 @@ final class GameRecorder {
     let clock = ChessClock()
     var mode = PlayMode.board
     var tags = PGNTags(event: "Casual game")
+    var topPlayer: Player?
+    var bottomPlayer: Player?
     private(set) var boardPosition: Position?
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
@@ -55,18 +57,26 @@ final class GameRecorder {
 
     var isOver: Bool { result != .ongoing }
 
+    var players: GamePlayers {
+        var players = GamePlayers()
+        players[clock.topSide] = topPlayer
+        players[clock.topSide.opponent] = bottomPlayer
+        return players
+    }
+
     var summary: String? {
+        let players = players
         if let loser = clock.flagged {
-            return "\(loser.opponent.name) wins on time"
+            return "\(players.name(of: loser.opponent)) wins on time"
         }
         switch ending {
-        case .resigned(let side): return "\(side.name) resigned, \(side.opponent.name) wins"
+        case .resigned(let side): return "\(players.name(of: side)) resigned, \(players.name(of: side.opponent)) wins"
         case .drawAgreed: return "Draw agreed"
         case nil: break
         }
         switch game.result {
-        case .whiteWins: return "Checkmate, White wins"
-        case .blackWins: return "Checkmate, Black wins"
+        case .whiteWins: return "Checkmate, \(players.name(of: .white)) wins"
+        case .blackWins: return "Checkmate, \(players.name(of: .black)) wins"
         case .draw: return "Stalemate"
         case .ongoing: return nil
         }
@@ -74,6 +84,9 @@ final class GameRecorder {
 
     var pgn: String {
         var tags = tags
+        let players = players
+        tags.white = players.white?.name ?? tags.white
+        tags.black = players.black?.name ?? tags.black
         if isTimed {
             tags.timeControl = clock.timeControl.rawValue
         }
@@ -187,6 +200,7 @@ final class GameRecorder {
         saved.moves = sanMoves
         saved.clocks = isTimed ? clocks : []
         saved.pgn = pgn
+        saved.players = players
         context.insert(saved)
         isSaved = true
     }

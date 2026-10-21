@@ -7,6 +7,7 @@ struct ClockFace: View {
     let phase: ChessClock.Phase
     let caption: String?
     var isFlipped = false
+    var player: Player?
     @State private var isPulsing = false
 
     private var isLowTime: Bool {
@@ -28,6 +29,15 @@ struct ClockFace: View {
             let isCompact = geometry.size.height < 240
 
             VStack(spacing: 8) {
+                if let player {
+                    VStack(spacing: 6) {
+                        PlayerAvatar(player: player, size: min(88, geometry.size.height * 0.2))
+                        Text(player.name)
+                            .font(.headline)
+                            .lineLimit(1)
+                    }
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
                 Text(remaining.clockText)
                     .font(.system(size: min(120, geometry.size.height * 0.36), weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -97,7 +107,7 @@ struct ClockPlayButton: View {
     }
 }
 
-extension PieceColor {
+nonisolated extension PieceColor {
     var name: String {
         self == .white ? "White" : "Black"
     }

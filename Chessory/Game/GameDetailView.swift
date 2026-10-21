@@ -1,5 +1,6 @@
 import ChessRules
 import ChessnutProtocol
+import SwiftData
 import SwiftUI
 
 struct GameDetailView: View {
@@ -12,6 +13,7 @@ struct GameDetailView: View {
     @State private var exploration: Game?
     @State private var isFlipped = false
     @State private var isReportPresented = false
+    @State private var isPlayersPresented = false
 
     private static let infoHeight: CGFloat = 58
 
@@ -28,6 +30,30 @@ struct GameDetailView: View {
         min(ply, branch ?? ply)
     }
 
+    private var players: GamePlayers {
+        game.players
+    }
+
+    private var isEditable: Bool {
+        game.modelContext != nil
+    }
+
+    private var ending: String? {
+        if game.result == .ongoing { return "Unfinished" }
+        if game.isTimeForfeit { return "Time out" }
+        guard let replay else { return nil }
+        if replay.result == game.result {
+            return game.result == .draw ? "Stalemate" : "Checkmate"
+        }
+        guard !game.isImported else { return nil }
+        return game.result == .draw ? "Draw agreed" : "Resignation"
+    }
+
+    private var resultCaption: String {
+        guard let ending else { return subtitle }
+        return [ending, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
+    }
+
     private var subtitle: String {
         let date = game.date.formatted(.dateTime.day().month().year().hour().minute())
         return [game.isImported ? "Imported" : nil, date, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
@@ -42,23 +68,42 @@ struct GameDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
         .navigationTitle(game.title)
-        .navigationSubtitle(subtitle)
+        .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
         .background(SwipeBackDisabler())
         .toolbar {
-            Button("Flip board", systemImage: "arrow.up.arrow.down") {
-                isFlipped.toggle()
+            if isEditable || !players.isEmpty {
+                ToolbarItem(placement: .principal) {
+                    if isEditable {
+                        Button {
+                            isPlayersPresented = true
+                        } label: {
+                            titleView
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        titleView
+                    }
+                }
             }
-            if review != nil {
-                Button("Game report", systemImage: "chart.bar.doc.horizontal") {
-                    isReportPresented = true
+            ToolbarItemGroup {
+                Button("Flip board", systemImage: "arrow.up.arrow.down") {
+                    isFlipped.toggle()
+                }
+                if review != nil {
+                    Button("Game report", systemImage: "chart.bar.doc.horizontal") {
+                        isReportPresented = true
+                    }
                 }
             }
         }
+        .sheet(isPresented: $isPlayersPresented) {
+            GamePlayersSheet(game: game)
+        }
         .sheet(isPresented: $isReportPresented) {
             if let review {
-                GameReportView(review: review) { target in
+                GameReportView(review: review, players: players, winner: game.result.winner) { target in
                     exploration = nil
                     ply = target
                 }
@@ -81,6 +126,32 @@ struct GameDetailView: View {
             }
             analysis = EngineAnalysis()
         }
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        if players.isEmpty {
+            Text(game.title)
+                .font(.headline)
+        } else {
+            playersHeader
+        }
+    }
+
+    private var playersHeader: some View {
+        HStack(spacing: 8) {
+            headerAvatar(.white)
+            Text(game.result.score)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+            headerAvatar(.black)
+        }
+    }
+
+    private func headerAvatar(_ side: PieceColor) -> some View {
+        let winner = game.result.winner
+        return PlayerAvatar(player: players[side], size: 24, isWinner: side == winner)
+            .opacity(side == winner?.opponent ? 0.5 : 1)
     }
 
     private func content(_ replay: Game) -> some View {
@@ -210,10 +281,18 @@ struct GameDetailView: View {
         return classification.map { "\(current.san) \($0.phrase)" } ?? current.san
     }
 
+    @ViewBuilder
     private func clocks(sideToMove: PieceColor) -> some View {
-        ViewThatFits(in: .horizontal) {
-            clocks(sideToMove: sideToMove, showsNames: true)
-            clocks(sideToMove: sideToMove, showsNames: false)
+        if players.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                clocks(sideToMove: sideToMove, showsNames: true)
+                clocks(sideToMove: sideToMove, showsNames: false)
+            }
+        } else {
+            HStack(spacing: 12) {
+                playerClock(.white, isActive: sideToMove == .white)
+                playerClock(.black, isActive: sideToMove == .black)
+            }
         }
     }
 
@@ -235,18 +314,42 @@ struct GameDetailView: View {
                     .font(.subheadline.weight(.semibold))
             }
             if let remaining {
-                Text(remaining.clockText)
-                    .font(.title3.weight(.semibold))
-                    .fontDesign(.rounded)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                clockText(remaining)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
         .card(isHighlighted: isActive)
+    }
+
+    private func playerClock(_ side: PieceColor, isActive: Bool) -> some View {
+        HStack(spacing: 10) {
+            PlayerAvatar(player: players[side], size: 28, side: side, isWinner: side == game.result.winner)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(players.name(of: side))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let remaining = remaining(for: side) {
+                    clockText(remaining)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
+        .foregroundStyle(isActive ? HierarchicalShapeStyle.primary : .secondary)
+        .card(isHighlighted: isActive)
+    }
+
+    private func clockText(_ remaining: Duration) -> some View {
+        Text(remaining.clockText)
+            .font(.title3.weight(.semibold))
+            .fontDesign(.rounded)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 
     private func remaining(for side: PieceColor) -> Duration? {

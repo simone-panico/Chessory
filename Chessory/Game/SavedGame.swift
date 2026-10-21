@@ -1,3 +1,4 @@
+import ChessnutProtocol
 import ChessRules
 import Foundation
 import SwiftData
@@ -14,6 +15,7 @@ final class SavedGame {
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
     private var reviewData: Data?
+    private(set) var playersData: Data?
 
     init(id: UUID) {
         self.id = id
@@ -54,6 +56,23 @@ final class SavedGame {
         set { reviewData = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
+    var players: GamePlayers {
+        get { playersData.flatMap { try? JSONDecoder().decode(GamePlayers.self, from: $0) } ?? GamePlayers() }
+        set { playersData = newValue.isEmpty && playersData == nil ? nil : try? JSONEncoder().encode(newValue) }
+    }
+
+    func assign(_ player: Player?, to side: PieceColor) {
+        players[side] = player
+        guard let parsed = PGNGame.all(in: pgn).first else { return }
+        var tags = parsed.tags
+        if side == .white {
+            tags.white = player?.name ?? "?"
+        } else {
+            tags.black = player?.name ?? "?"
+        }
+        pgn = parsed.game.pgn(tags: tags, result: parsed.result, clocks: parsed.clocks)
+    }
+
     var hasReview: Bool {
         reviewData != nil
     }
@@ -64,11 +83,16 @@ final class SavedGame {
 
     var title: String {
         switch result {
-        case .whiteWins: isTimeForfeit ? "White won on time" : "White won"
-        case .blackWins: isTimeForfeit ? "Black won on time" : "Black won"
+        case .whiteWins: title(won: .white)
+        case .blackWins: title(won: .black)
         case .draw: "Draw"
         case .ongoing: "Unfinished"
         }
+    }
+
+    private func title(won side: PieceColor) -> String {
+        let name = players.name(of: side)
+        return isTimeForfeit ? "\(name) won on time" : "\(name) won"
     }
 }
 

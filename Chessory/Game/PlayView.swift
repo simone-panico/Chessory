@@ -144,6 +144,7 @@ struct PlayView: View {
                 }
             }
             .pickerStyle(.segmented)
+            PlayersCard()
             timeControlButton
             newGameButton
         }
@@ -158,6 +159,7 @@ struct PlayView: View {
 
     private var resultCard: some View {
         VStack(spacing: 12) {
+            resultAvatars
             VStack(spacing: 2) {
                 Text(recorder.summary ?? "")
                     .font(.title3.weight(.semibold))
@@ -182,6 +184,26 @@ struct PlayView: View {
         .background(.background.secondary, in: .rect(cornerRadius: 24))
         .padding(.horizontal)
         .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private var resultAvatars: some View {
+        let players = recorder.players
+        if !players.isEmpty {
+            if let winner = recorder.result.winner {
+                HStack(alignment: .bottom, spacing: 14) {
+                    PlayerAvatar(player: players[winner], size: 56, isWinner: true)
+                    PlayerAvatar(player: players[winner.opponent], size: 34)
+                        .opacity(0.5)
+                }
+                .padding(.top, 14)
+            } else {
+                HStack(spacing: 14) {
+                    PlayerAvatar(player: players.white, size: 44)
+                    PlayerAvatar(player: players.black, size: 44)
+                }
+            }
+        }
     }
 
     private var timeControlButton: some View {
@@ -217,5 +239,6 @@ struct PlayView: View {
     PlayView()
         .environment(BoardSession())
         .environment(GameRecorder())
+        .environment(FriendSharing())
         .modelContainer(for: SavedGame.self, inMemory: true)
 }

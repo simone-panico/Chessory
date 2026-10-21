@@ -1,3 +1,5 @@
+import ChessnutProtocol
+import ChessRules
 import SwiftData
 import SwiftUI
 
@@ -80,15 +82,23 @@ private enum GamesScope: CaseIterable, Identifiable {
 }
 
 struct SavedGameRow: View {
+    @Environment(FriendSharing.self) private var sharing
     let game: SavedGame
     var playerName: String?
 
+    private static let dateFormat = Date.FormatStyle.dateTime.day().month().year().hour().minute()
+
     var body: some View {
-        HStack {
+        let players = game.players
+        HStack(spacing: 10) {
+            if !players.isEmpty {
+                avatars(players)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(playerName.map { "\($0) · \(game.title)" } ?? game.title)
+                    Text(title(players))
                         .font(.headline)
+                        .lineLimit(1)
                     if game.isImported {
                         Text("IMPORTED")
                             .font(.caption2.weight(.bold))
@@ -98,11 +108,12 @@ struct SavedGameRow: View {
                             .background(.quaternary, in: .capsule)
                     }
                 }
-                Text(game.date, format: .dateTime.day().month().year().hour().minute())
+                Text(game.date, format: Self.dateFormat)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 if let timeControl = game.timeControl {
                     Text(timeControl.label)
@@ -113,6 +124,39 @@ struct SavedGameRow: View {
             .foregroundStyle(.secondary)
             .monospacedDigit()
         }
+    }
+
+    private func title(_ players: GamePlayers) -> String {
+        if players.isEmpty {
+            return playerName.map { "\($0) · \(game.title)" } ?? game.title
+        }
+        guard let me = sharing.me, let side = [PieceColor.white, .black].first(where: { players[$0]?.id == me.id }) else {
+            return game.title
+        }
+        let opponent = players.name(of: side.opponent)
+        switch game.result.winner {
+        case side: return "Won vs \(opponent)"
+        case side.opponent: return "Lost vs \(opponent)"
+        default: return game.result == .draw ? "Draw vs \(opponent)" : "Unfinished vs \(opponent)"
+        }
+    }
+
+    private func avatars(_ players: GamePlayers) -> some View {
+        let winner = game.result.winner
+        let front = winner ?? .black
+        return ZStack(alignment: .topLeading) {
+            PlayerAvatar(player: players[front.opponent], size: 28)
+                .opacity(winner == nil ? 1 : 0.5)
+                .offset(y: 10)
+            PlayerAvatar(player: players[front], size: 30, isWinner: winner != nil)
+                .background {
+                    Circle()
+                        .fill(Color(.secondarySystemGroupedBackground))
+                        .padding(-2)
+                }
+                .offset(x: 14, y: 8)
+        }
+        .frame(width: 44, height: 40, alignment: .topLeading)
     }
 }
 

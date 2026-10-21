@@ -42,4 +42,25 @@ struct SimulatorMenu: View {
         "Bxd7+", "Nxd7", "Qb8+", "Nxb8", "Rd8#",
     ]
 }
+
+extension Player {
+    static let sampleMe = sample("simone-panico", color: .teal)
+    static let sampleFriends = [
+        sample("Anna", color: .purple),
+        sample("Luca", color: .orange),
+        sample("massimiliano-bernasconi", color: .indigo),
+        Player(id: "sample-Noah", name: "Noah"),
+    ]
+
+    private static func sample(_ name: String, color: Color) -> Player {
+        let renderer = ImageRenderer(
+            content: Text(name.prefix(1))
+                .font(.system(size: 56, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(width: 120, height: 120)
+                .background(color.gradient)
+        )
+        return Player(id: "sample-\(name)", name: name, photo: renderer.uiImage?.jpegData(compressionQuality: 0.8))
+    }
+}
 #endif

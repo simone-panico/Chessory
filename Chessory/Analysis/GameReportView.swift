@@ -4,6 +4,8 @@ import SwiftUI
 
 struct GameReportView: View {
     let review: GameReview
+    var players = GamePlayers()
+    var winner: PieceColor?
     let onSelect: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -69,11 +71,10 @@ struct GameReportView: View {
                 .fontDesign(.rounded)
                 .monospacedDigit()
             Label {
-                Text(side.name)
+                Text(players.name(of: side))
+                    .lineLimit(1)
             } icon: {
-                Image(Piece(color: side, kind: .king).assetName)
-                    .resizable()
-                    .frame(width: 22, height: 22)
+                icon(side, isWinner: side == winner)
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -84,10 +85,19 @@ struct GameReportView: View {
     }
 
     private func king(_ side: PieceColor) -> some View {
-        Image(Piece(color: side, kind: .king).assetName)
-            .resizable()
-            .frame(width: 22, height: 22)
+        icon(side)
             .frame(width: 44)
+    }
+
+    @ViewBuilder
+    private func icon(_ side: PieceColor, isWinner: Bool = false) -> some View {
+        if players.isEmpty {
+            Image(Piece(color: side, kind: .king).assetName)
+                .resizable()
+                .frame(width: 22, height: 22)
+        } else {
+            PlayerAvatar(player: players[side], size: 22, side: side, isWinner: isWinner)
+        }
     }
 
     private func count(of classification: MoveClassification, by side: PieceColor) -> some View {
