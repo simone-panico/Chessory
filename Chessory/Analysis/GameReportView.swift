@@ -53,13 +53,7 @@ struct GameReportView: View {
             }
             .navigationTitle("Game report")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                Button("Done", role: .close) {
-                    dismiss()
-                }
-            }
         }
-        .presentationDetents([.medium, .large])
     }
 
     private func accuracy(of side: PieceColor) -> some View {

@@ -4,11 +4,11 @@ import SwiftUI
 
 struct GameDetailView: View {
     private enum InfoPage: String, CaseIterable {
-        case move, graph, summary
+        case graph, move, summary
     }
 
     let game: SavedGame
-    @AppStorage("reviewInfoPage") private var selectedPage = InfoPage.move
+    @AppStorage("reviewInfoPage") private var selectedPage = InfoPage.graph
     @State private var replay: Game?
     @State private var review: GameReview?
     @State private var reviewer: GameReviewer?
@@ -175,7 +175,7 @@ struct GameDetailView: View {
     @ViewBuilder
     private func infoPanel(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
         if let reviewer {
-            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total)
+            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total, cornerRadius: 18)
                 .frame(height: Self.infoHeight + 24)
                 .overlay(alignment: .topLeading) {
                     Text("Reviewing game")
@@ -185,7 +185,6 @@ struct GameDetailView: View {
                         .background(.thinMaterial, in: .capsule)
                         .padding(10)
                 }
-                .clipShape(.rect(cornerRadius: 18))
                 .padding(.horizontal)
         } else if analysis != nil {
             let pages = review == nil ? [InfoPage.move] : InfoPage.allCases
@@ -220,13 +219,13 @@ struct GameDetailView: View {
                     points: review.evaluations,
                     count: review.evaluations.count,
                     classifications: review.moves.map(\.classification),
-                    marker: gamePly
+                    marker: gamePly,
+                    cornerRadius: 18
                 ) { target in
                     exploration = nil
                     ply = target
                 }
                 .frame(height: Self.infoHeight + 24)
-                .clipShape(.rect(cornerRadius: 18))
             }
         case .summary:
             if let review {
