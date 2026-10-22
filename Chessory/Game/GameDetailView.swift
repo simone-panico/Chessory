@@ -4,7 +4,12 @@ import SwiftData
 import SwiftUI
 
 struct GameDetailView: View {
+    private enum InfoPage: String, CaseIterable {
+        case graph, move, summary
+    }
+
     let game: SavedGame
+    @AppStorage("reviewInfoPage") private var selectedPage = InfoPage.graph
     @State private var replay: Game?
     @State private var review: GameReview?
     @State private var reviewer: GameReviewer?
@@ -176,21 +181,23 @@ struct GameDetailView: View {
                                 EvalBar(score: engineLine?.score, state: state)
                             }
                         }
-                    VStack(spacing: 12) {
-                        infoCard(current, classification: classification, engineLine: engineLine, state: state)
-                        clocks(sideToMove: state.sideToMove)
-                        Spacer(minLength: 0)
-                        controls(line, classifications: classifications)
+                    VStack(spacing: 0) {
+                        infoPanel(current, classification: classification, engineLine: engineLine, state: state)
+                            .padding(.vertical, 12)
+                        VStack(spacing: 12) {
+                            clocks(sideToMove: state.sideToMove)
+                            Spacer(minLength: 0)
+                            controls(line, classifications: classifications)
+                        }
+                        .padding([.horizontal, .bottom])
                     }
-                    .padding()
                 }
             } else {
                 VStack(spacing: 0) {
                     if isFinished {
                         EvalBar(score: engineLine?.score, state: state)
                     }
-                    infoCard(current, classification: classification, engineLine: engineLine, state: state)
-                        .padding(.horizontal)
+                    infoPanel(current, classification: classification, engineLine: engineLine, state: state)
                         .padding(.vertical, 12)
                     board
                     VStack(spacing: 12) {
@@ -237,9 +244,9 @@ struct GameDetailView: View {
     }
 
     @ViewBuilder
-    private func infoCard(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
+    private func infoPanel(_ current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
         if let reviewer {
-            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total)
+            EvaluationGraph(points: reviewer.evaluations, count: reviewer.total, cornerRadius: 18)
                 .frame(height: Self.infoHeight + 24)
                 .overlay(alignment: .topLeading) {
                     Text("Reviewing game")
@@ -249,11 +256,73 @@ struct GameDetailView: View {
                         .background(.thinMaterial, in: .capsule)
                         .padding(10)
                 }
-                .clipShape(.rect(cornerRadius: 18))
+                .padding(.horizontal)
         } else if analysis != nil {
+            let pages = review == nil ? [InfoPage.move] : InfoPage.allCases
+            let selection = pages.contains(selectedPage) ? selectedPage : .move
+            VStack(spacing: 8) {
+                TabView(selection: Binding { selection } set: { selectedPage = $0 }) {
+                    ForEach(pages, id: \.self) { page in
+                        infoPage(page, current: current, classification: classification, engineLine: engineLine, state: state)
+                            .padding(.horizontal)
+                            .tag(page)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: Self.infoHeight + 24)
+                if pages.count > 1 {
+                    PageIndicatorView(count: pages.count, selectedIndex: pages.firstIndex(of: selection) ?? 0)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func infoPage(_ page: InfoPage, current: Game.Ply?, classification: MoveClassification?, engineLine: EngineLine?, state: GameState) -> some View {
+        switch page {
+        case .move:
             infoCard(cardTitle(current, classification: classification), badge: classification) {
                 EngineLineView(line: engineLine, state: state)
             }
+        case .graph:
+            if let review {
+                EvaluationGraph(
+                    points: review.evaluations,
+                    count: review.evaluations.count,
+                    classifications: review.moves.map(\.classification),
+                    marker: gamePly,
+                    cornerRadius: 18
+                ) { target in
+                    exploration = nil
+                    ply = target
+                }
+                .frame(height: Self.infoHeight + 24)
+            }
+        case .summary:
+            if let review {
+                infoCard(review.opening ?? "Unknown opening", badge: review.opening == nil ? nil : .book) {
+                    HStack(spacing: 16) {
+                        accuracy(of: .white, in: review)
+                        accuracy(of: .black, in: review)
+                        Spacer(minLength: 0)
+                        Text("Accuracy")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func accuracy(of side: PieceColor, in review: GameReview) -> some View {
+        HStack(spacing: 6) {
+            Image(Piece(color: side, kind: .king).assetName)
+                .resizable()
+                .frame(width: 22, height: 22)
+            Text(review.accuracy(of: side).map { $0.formatted(GameReview.accuracyFormat) } ?? "")
+                .font(.title3.weight(.semibold))
+                .fontDesign(.rounded)
+                .monospacedDigit()
         }
     }
 

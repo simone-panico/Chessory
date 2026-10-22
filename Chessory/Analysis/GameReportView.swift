@@ -12,7 +12,7 @@ struct GameReportView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                EvaluationGraph(points: review.evaluations, count: review.evaluations.count)
+                EvaluationGraph(points: review.evaluations, count: review.evaluations.count, classifications: review.moves.map(\.classification))
                     .frame(height: 96)
                 List {
                     Section {
@@ -55,13 +55,7 @@ struct GameReportView: View {
             }
             .navigationTitle("Game report")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                Button("Done", role: .close) {
-                    dismiss()
-                }
-            }
         }
-        .presentationDetents([.medium, .large])
     }
 
     private func accuracy(of side: PieceColor) -> some View {
