@@ -12,18 +12,3 @@ enum GamePane: String, CaseIterable, Identifiable {
         }
     }
 }
-
-struct GamePanePicker: View {
-    @Binding var selection: GamePane
-
-    var body: some View {
-        Picker("View", selection: $selection) {
-            ForEach(GamePane.allCases) { pane in
-                Text(pane.title).tag(pane)
-            }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-    }
-}

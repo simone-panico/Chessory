@@ -28,11 +28,10 @@ struct PlayersCard: View {
                 .frame(height: 56)
             slot(.top)
         }
-        .padding()
+        .padding(.vertical, 4)
         .animation(.snappy, value: recorder.topPlayer)
         .animation(.snappy, value: recorder.bottomPlayer)
         .frame(maxWidth: .infinity)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
         .sheet(item: $editing) { seat in
             PlayerPicker(selection: binding(seat), excluded: recorder[keyPath: seat.other.player])
         }

@@ -35,6 +35,15 @@ nonisolated struct TimeControl: Hashable, RawRepresentable, Sendable {
         "\(minutes)+\(incrementSeconds)"
     }
 
+    var category: String {
+        switch base.components.seconds + 40 * increment.components.seconds {
+        case ..<180: "Bullet"
+        case ..<480: "Blitz"
+        case ..<1500: "Rapid"
+        default: "Classical"
+        }
+    }
+
     static let presets = [
         TimeControl(minutes: 1, increment: 0),
         TimeControl(minutes: 3, increment: 0),
