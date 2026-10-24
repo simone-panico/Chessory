@@ -18,27 +18,37 @@ struct NewGameView: View {
     }
 
     var body: some View {
-        Form {
-            if let id = recorder.lastGameID {
-                LastGameSection(id: id)
-            }
-            Section {
-                PlayersCard()
-            }
-            Section("Time control · \(timeControl.category)") {
-                timeControls
-            }
-            Section {
-                boardRow
-            } footer: {
-                if let errorMessage = session.errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
+        ScrollView {
+            VStack(spacing: 24) {
+                if let id = recorder.lastGameID {
+                    LastGameCapsule(id: id)
+                }
+                MatchupCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Time control")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 4)
+                    timeControls
                 }
             }
+            .padding()
         }
+        .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            startButton
+            VStack(spacing: 12) {
+                if let errorMessage = session.errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                }
+                boardStatus
+                    .font(.footnote.weight(.medium))
+                startButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
         }
         .sheet(isPresented: $isShowingTimeControl) {
             TimeControlPicker()
@@ -62,7 +72,6 @@ struct NewGameView: View {
                 Image(systemName: "slider.horizontal.3")
             }
         }
-        .padding(.vertical, 4)
     }
 
     private func chip(isSelected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
@@ -85,51 +94,56 @@ struct NewGameView: View {
     }
 
     @ViewBuilder
-    private var boardRow: some View {
+    private var boardStatus: some View {
         if session.isBusy {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 ProgressView()
                 Text("Connecting…")
-                    .foregroundStyle(.secondary)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassEffect()
         } else if recorder.boardPosition != nil {
             Button {
                 if session.isConnected {
                     onOpenBoard()
                 }
             } label: {
-                HStack(spacing: 12) {
-                    BatteryRing(level: session.battery, size: 32)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Chessnut board")
-                        Text(isBoardReady ? "Ready" : "Set up the pieces")
-                            .font(.subheadline)
-                            .foregroundStyle(isBoardReady ? .green : .orange)
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(isBoardReady ? .green : .orange)
+                        .frame(width: 8, height: 8)
+                    Text("Chessnut board")
+                    Text(isBoardReady ? "Ready" : "Set up the pieces")
+                        .foregroundStyle(isBoardReady ? .green : .orange)
+                    if let battery = session.battery {
+                        Text("\(battery) %")
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
-            .tint(.primary)
+            .buttonStyle(.glass)
         } else {
             Button("Connect board", systemImage: "dot.radiowaves.left.and.right") {
                 session.connect()
             }
+            .buttonStyle(.glass)
         }
     }
 
     private var startButton: some View {
         Button(action: onStart) {
-            Label("Start \(timeControl.label)", systemImage: "play.fill")
+            Label("Start game", systemImage: "play.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.extraLarge)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
     }
 }
 
-private struct LastGameSection: View {
+private struct LastGameCapsule: View {
+    @Environment(FriendSharing.self) private var sharing
     @Query private var games: [SavedGame]
 
     init(id: UUID) {
@@ -138,10 +152,40 @@ private struct LastGameSection: View {
 
     var body: some View {
         if let game = games.first {
-            Section("Last game") {
-                NavigationLink(value: game) {
-                    SavedGameRow(game: game)
+            NavigationLink(value: game) {
+                HStack(spacing: 8) {
+                    icon(game.players)
+                    Text(game.title(for: sharing.me))
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    if let timeControl = game.timeControl {
+                        Text("· \(timeControl.label)")
+                            .foregroundStyle(.secondary)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
+                .font(.subheadline)
+                .padding(.leading, 6)
+                .padding(.trailing, 12)
+                .padding(.vertical, 6)
+                .background(Color(.tertiarySystemFill), in: .capsule)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private func icon(_ players: GamePlayers) -> some View {
+        if players.isEmpty {
+            Image(systemName: "clock.arrow.circlepath")
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 24)
+        } else {
+            HStack(spacing: -8) {
+                PlayerAvatar(player: players.white, size: 24)
+                PlayerAvatar(player: players.black, size: 24)
             }
         }
     }

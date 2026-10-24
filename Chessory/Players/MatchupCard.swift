@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct PlayersCard: View {
+struct MatchupCard: View {
     private enum Seat: Identifiable {
         case top, bottom
 
@@ -19,19 +19,32 @@ struct PlayersCard: View {
     @Environment(FriendSharing.self) private var sharing
     @State private var editing: Seat?
 
+    private let avatarSize: CGFloat = 72
+
     var body: some View {
+        let timeControl = recorder.clock.timeControl
         HStack(alignment: .top) {
             slot(.bottom)
-            Text("vs")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.tertiary)
-                .frame(height: 56)
+            VStack(spacing: 2) {
+                Text(timeControl.label)
+                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text(timeControl.category)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize()
+            .frame(height: avatarSize)
             slot(.top)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 24)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+        .background(Color.accentColor.opacity(0.08), in: .rect(cornerRadius: 28))
         .animation(.snappy, value: recorder.topPlayer)
         .animation(.snappy, value: recorder.bottomPlayer)
-        .frame(maxWidth: .infinity)
+        .animation(.snappy, value: timeControl)
         .sheet(item: $editing) { seat in
             PlayerPicker(selection: binding(seat), excluded: recorder[keyPath: seat.other.player])
         }
@@ -42,15 +55,15 @@ struct PlayersCard: View {
         return Button {
             editing = seat
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if let player {
-                    PlayerAvatar(player: player, size: 56)
+                    PlayerAvatar(player: player, size: avatarSize)
                 } else {
                     Image(systemName: "person.crop.circle.badge.plus")
-                        .font(.system(size: 48))
+                        .font(.system(size: 60))
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.tint)
-                        .frame(width: 56, height: 56)
+                        .frame(width: avatarSize, height: avatarSize)
                 }
                 if let player {
                     Text(player.name)

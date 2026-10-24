@@ -90,6 +90,19 @@ final class SavedGame {
         }
     }
 
+    func title(for me: Player?) -> String {
+        let players = players
+        guard let me, let side = [PieceColor.white, .black].first(where: { players[$0]?.id == me.id }) else {
+            return title
+        }
+        let opponent = players.name(of: side.opponent)
+        switch result.winner {
+        case side: return "Won vs \(opponent)"
+        case side.opponent: return "Lost vs \(opponent)"
+        default: return result == .draw ? "Draw vs \(opponent)" : "Unfinished vs \(opponent)"
+        }
+    }
+
     private func title(won side: PieceColor) -> String {
         let name = players.name(of: side)
         return isTimeForfeit ? "\(name) won on time" : "\(name) won"
