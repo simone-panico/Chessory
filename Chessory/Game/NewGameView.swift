@@ -113,8 +113,7 @@ struct NewGameView: View {
                     Circle()
                         .fill(isBoardReady ? .green : .orange)
                         .frame(width: 8, height: 8)
-                    Text("Chessnut board")
-                    Text(isBoardReady ? "Ready" : "Set up the pieces")
+                    Text(isBoardReady ? "Board ready" : "Pieces not in start position")
                         .foregroundStyle(isBoardReady ? .green : .orange)
                     if let battery = session.battery {
                         Text("\(battery) %")
