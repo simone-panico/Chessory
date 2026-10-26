@@ -9,6 +9,7 @@ struct BoardView: View {
     let badge: MoveClassification?
     let isFlipped: Bool
     let onMove: ((Move) -> Void)?
+    @Environment(\.boardTheme) private var theme
     @State private var pieces: [BoardPiece]
     @State private var selection: Square?
     @State private var drag: Drag?
@@ -214,7 +215,7 @@ struct BoardView: View {
 
     private func squareView(_ square: Square, size: CGFloat) -> some View {
         Rectangle()
-            .fill(square.isLight ? Color.boardLight : .boardDark)
+            .fill(square.isLight ? theme.light : theme.dark)
             .overlay {
                 if square == selection {
                     Color.lastMove
@@ -262,7 +263,7 @@ struct BoardView: View {
     private func coordinate(_ text: String, on square: Square, size: CGFloat) -> some View {
         Text(text)
             .font(.system(size: size * 0.22, weight: .semibold))
-            .foregroundStyle(square.isLight ? Color.boardDark : .boardLight)
+            .foregroundStyle(square.isLight ? theme.dark : theme.light)
             .padding(size * 0.06)
     }
 
@@ -328,8 +329,6 @@ private extension PieceKind {
 }
 
 private extension Color {
-    static let boardLight = Color(red: 238 / 255, green: 238 / 255, blue: 210 / 255)
-    static let boardDark = Color(red: 118 / 255, green: 150 / 255, blue: 86 / 255)
     static let lastMove = Color(red: 1, green: 1, blue: 0.2).opacity(0.5)
     static let hint = Color.black.opacity(0.15)
 }

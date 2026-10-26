@@ -10,6 +10,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
+    @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
     @State private var isImportPresented = false
@@ -39,7 +40,11 @@ struct ContentView: View {
             Tab("Games", systemImage: "clock.arrow.circlepath", value: .games) {
                 GamesView()
             }
+            Tab("Settings", systemImage: "gearshape", value: .settings) {
+                SettingsView()
+            }
         }
+        .environment(\.boardTheme, boardTheme)
         .sheet(isPresented: $isImportPresented) {
             PGNImportSheet()
         }
@@ -96,7 +101,7 @@ struct ContentView: View {
 }
 
 private enum AppTab {
-    case play, games
+    case play, games, settings
 }
 
 private struct SyncKey: Equatable {
