@@ -186,7 +186,7 @@ struct GameDetailView: View {
                             .padding(.vertical, 12)
                         VStack(spacing: 12) {
                             clocks(sideToMove: state.sideToMove)
-                            Spacer(minLength: 0)
+                            backToGameSpace
                             controls(line, classifications: classifications)
                         }
                         .padding([.horizontal, .bottom])
@@ -202,7 +202,7 @@ struct GameDetailView: View {
                     board
                     VStack(spacing: 12) {
                         clocks(sideToMove: state.sideToMove)
-                        Spacer(minLength: 0)
+                        backToGameSpace
                         controls(line, classifications: classifications)
                     }
                     .padding()
@@ -427,25 +427,31 @@ struct GameDetailView: View {
         return index.map { clocks[$0] } ?? game.timeControl?.base
     }
 
+    private var backToGameSpace: some View {
+        Color.clear
+            .overlay {
+                if exploration != nil {
+                    Button {
+                        ply = gamePly
+                        exploration = nil
+                    } label: {
+                        Label("Back to game", systemImage: "arrow.uturn.backward")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: exploration == nil)
+    }
+
     private func controls(_ line: Game, classifications: [MoveClassification?]) -> some View {
         let last = line.plies.count
-        return VStack(spacing: 10) {
-            if exploration != nil {
-                Button {
-                    ply = gamePly
-                    exploration = nil
-                } label: {
-                    Label("Back to game", systemImage: "arrow.uturn.backward")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-            }
-            HStack(spacing: 6) {
-                step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0, last: last)
-                moveStrip(line, classifications: classifications)
-                step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: last, last: last)
-            }
+        return HStack(spacing: 6) {
+            step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0, last: last)
+            moveStrip(line, classifications: classifications)
+            step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: last, last: last)
         }
     }
 

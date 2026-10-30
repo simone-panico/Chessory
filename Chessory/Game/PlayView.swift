@@ -7,116 +7,47 @@ struct PlayView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
     @State private var isShowingBoardSheet = false
-    @State private var isShowingTimeControl = false
     @State private var isShowingClock = false
     @State private var isConfirmingEnd = false
     @State private var isOutOfSync = false
     @AppStorage("isBoardFlipped") private var isBoardFlipped = false
     @AppStorage("playPane") private var pane = GamePane.board
-    @AppStorage("playMode") private var mode = PlayMode.board
+
+    private var isSettingUp: Bool {
+        recorder.isEmpty || recorder.isOver
+    }
 
     private var mismatch: Position.Changes? {
-        guard recorder.mode == .board, !recorder.isOver, let position = recorder.boardPosition,
+        guard !recorder.isOver, let position = recorder.boardPosition,
               position != recorder.game.state.position else { return nil }
         return position.changes(from: recorder.game.state.position)
     }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if let errorMessage = session.errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                }
-                if isOutOfSync {
-                    Label("Board differs from the recorded position", systemImage: "exclamationmark.triangle")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.orange)
-                        .padding(.vertical, 8)
-                }
-                if recorder.isEmpty {
-                    startScreen
-                } else {
-                    if recorder.isOver {
-                        resultCard
-                    }
-                    if recorder.mode == .clockOnly {
-                        ContentUnavailableView("Clock only", systemImage: "timer", description: Text("Moves are not recorded in this mode."))
-                    } else {
-                        GamePanePicker(selection: $pane)
-                        switch pane {
-                        case .board:
-                            BoardView(
-                                state: recorder.game.state,
-                                lastMove: recorder.game.plies.last?.move,
-                                isFlipped: isBoardFlipped
-                            )
-                            .equatable()
-                            .frame(maxHeight: .infinity)
-                        case .moves:
-                            if recorder.sanMoves.isEmpty {
-                                Text("Moves played on the board appear here.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxHeight: .infinity)
-                            } else {
-                                MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle(recorder.isEmpty ? "Chess" : recorder.clock.timeControl.label)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if !recorder.isEmpty, recorder.mode == .board || !recorder.isOver {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu("More", systemImage: "ellipsis") {
-                            if recorder.mode == .board {
-                                ShareLink("Share PGN", item: recorder.pgn)
-                                Button("Flip board", systemImage: "arrow.up.arrow.down") {
-                                    isBoardFlipped.toggle()
-                                }
-                            }
-                            if !recorder.isOver {
-                                Button("End game", systemImage: "flag.checkered", role: .destructive) {
-                                    isConfirmingEnd = true
-                                }
-                            }
-                        }
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConnectionButton {
+            Group {
+                if isSettingUp {
+                    NewGameView(onStart: start) {
                         isShowingBoardSheet = true
                     }
+                } else {
+                    gameScreen
                 }
-                #if targetEnvironment(simulator)
-                ToolbarItem(placement: .topBarTrailing) {
-                    SimulatorMenu()
-                }
-                #endif
-                if !recorder.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Clock", systemImage: "timer") {
-                            isShowingClock = true
-                        }
-                        .buttonStyle(.glassProminent)
-                    }
-                }
+            }
+            .navigationTitle("New game")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                toolbar
+            }
+            .navigationDestination(for: SavedGame.self) { game in
+                GameDetailView(game: game)
             }
             .sheet(isPresented: $isShowingBoardSheet) {
                 BoardSheet()
             }
-            .sheet(isPresented: $isShowingTimeControl) {
-                TimeControlPicker()
-            }
             .fullScreenCover(isPresented: $isShowingClock) {
                 FullScreenClockView()
             }
-            .endGameDialog(isPresented: $isConfirmingEnd)
             .onChange(of: session.isConnected) { _, isConnected in
                 if !isConnected {
                     isShowingBoardSheet = false
@@ -136,102 +67,136 @@ struct PlayView: View {
         }
     }
 
-    private var startScreen: some View {
-        VStack(spacing: 16) {
-            Picker("Mode", selection: $mode) {
-                ForEach(PlayMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        if !isSettingUp {
+            ToolbarItem(placement: .topBarLeading) {
+                ShareLink("Share PGN", item: recorder.pgn)
+            }
+            ToolbarItem(placement: .principal) {
+                Picker("View", selection: $pane) {
+                    ForEach(GamePane.allCases) { pane in
+                        Text(pane.title).tag(pane)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 200)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                ConnectionButton {
+                    isShowingBoardSheet = true
                 }
             }
-            .pickerStyle(.segmented)
-            PlayersCard()
-            timeControlButton
-            newGameButton
         }
-        .onChange(of: mode, initial: true) {
-            recorder.mode = mode
+        #if targetEnvironment(simulator)
+        ToolbarItem(placement: .topBarTrailing) {
+            SimulatorMenu()
         }
-        .font(.title3.weight(.semibold))
-        .controlSize(.extraLarge)
-        .padding(.horizontal, 32)
-        .frame(maxHeight: .infinity)
+        #endif
     }
 
-    private var resultCard: some View {
-        VStack(spacing: 12) {
-            resultAvatars
-            VStack(spacing: 2) {
-                Text(recorder.summary ?? "")
-                    .font(.title3.weight(.semibold))
-                Text(recorder.result.rawValue)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 12) {
-                timeControlButton
-                newGameButton
-            }
-            .font(.body.weight(.semibold))
-            .controlSize(.large)
-            if recorder.mode == .board, session.isConnected {
-                Text("Or set up the pieces for a new game.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+    private var gameScreen: some View {
+        let topSide: PieceColor = isBoardFlipped ? .white : .black
+        return VStack(spacing: 0) {
+            PlayerBar(side: topSide)
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    center
+                }
+                .overlay(alignment: .bottom) {
+                    notice
+                }
+            PlayerBar(side: topSide.opponent)
+            Spacer(minLength: 0)
+            controls
+                .padding(.bottom, 12)
         }
-        .padding()
-        .frame(maxWidth: .infinity)
-        .background(.background.secondary, in: .rect(cornerRadius: 24))
-        .padding(.horizontal)
-        .padding(.top, 8)
     }
 
     @ViewBuilder
-    private var resultAvatars: some View {
-        let players = recorder.players
-        if !players.isEmpty {
-            if let winner = recorder.result.winner {
-                HStack(alignment: .bottom, spacing: 14) {
-                    PlayerAvatar(player: players[winner], size: 56, isWinner: true)
-                    PlayerAvatar(player: players[winner.opponent], size: 34)
-                        .opacity(0.5)
-                }
-                .padding(.top, 14)
+    private var center: some View {
+        switch pane {
+        case .board:
+            BoardView(
+                state: recorder.game.state,
+                lastMove: recorder.game.plies.last?.move,
+                isFlipped: isBoardFlipped
+            )
+            .equatable()
+        case .moves:
+            if recorder.sanMoves.isEmpty {
+                Text("Moves played on the board appear here.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             } else {
-                HStack(spacing: 14) {
-                    PlayerAvatar(player: players.white, size: 44)
-                    PlayerAvatar(player: players.black, size: 44)
-                }
+                MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                    .listStyle(.plain)
             }
         }
     }
 
-    private var timeControlButton: some View {
-        Button {
-            if recorder.isOver {
-                recorder.reset()
+    @ViewBuilder
+    private var notice: some View {
+        if let errorMessage = session.errorMessage {
+            noticeLabel(errorMessage, systemImage: "exclamationmark.octagon", color: .red)
+        } else if isOutOfSync {
+            noticeLabel("Board differs from the recorded position", systemImage: "exclamationmark.triangle", color: .orange)
+        }
+    }
+
+    private func noticeLabel(_ text: String, systemImage: String, color: Color) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassEffect()
+            .padding(12)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 12) {
+            controlButton("Flip board", systemImage: "arrow.up.arrow.down") {
+                isBoardFlipped.toggle()
             }
-            isShowingTimeControl = true
-        } label: {
-            Label(recorder.clock.timeControl.label, systemImage: "timer")
-                .frame(maxWidth: .infinity)
+            Button {
+                isShowingClock = true
+            } label: {
+                Label("Clock", systemImage: "timer")
+                    .fontWeight(.semibold)
+                    .frame(height: 22)
+                    .padding(.horizontal, 12)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            controlButton("End game", systemImage: "flag.checkered") {
+                isConfirmingEnd = true
+            }
+            .endGameDialog(isPresented: $isConfirmingEnd)
+        }
+    }
+
+    private func controlButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .fontWeight(.semibold)
+                .frame(width: 22, height: 22)
         }
         .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
     }
 
-    private var newGameButton: some View {
-        Button {
-            recorder.reset()
-            if recorder.isBoardMissing {
-                isShowingBoardSheet = true
-            } else {
-                isShowingClock = true
-            }
-        } label: {
-            Label("New Game", systemImage: "play.fill")
-                .frame(maxWidth: .infinity)
+    private func start() {
+        recorder.reset()
+        if recorder.isBoardMissing {
+            session.connect()
+        } else {
+            isShowingClock = true
         }
-        .buttonStyle(.glassProminent)
     }
 }
 

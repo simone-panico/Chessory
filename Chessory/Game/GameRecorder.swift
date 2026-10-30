@@ -26,11 +26,11 @@ final class GameRecorder {
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
-    var mode = PlayMode.board
     var tags = PGNTags(event: "Casual game")
     var topPlayer: Player?
     var bottomPlayer: Player?
     private(set) var boardPosition: Position?
+    private(set) var lastGameID: UUID?
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     private var ending: Ending?
@@ -41,7 +41,7 @@ final class GameRecorder {
 
     var sanMoves: [String] { game.sanMoves }
     var isEmpty: Bool { game.plies.isEmpty && clock.phase == .idle }
-    var isBoardMissing: Bool { mode == .board && boardPosition == nil }
+    var isBoardMissing: Bool { boardPosition == nil }
     private var isTimed: Bool { clock.phase != .idle }
 
     var result: GameResult {
@@ -98,7 +98,7 @@ final class GameRecorder {
 
     func observe(_ position: Position?) {
         boardPosition = position
-        guard mode == .board, let position else { return }
+        guard let position else { return }
         guard !isOver else {
             if position == game.start.position {
                 reset()
@@ -173,7 +173,7 @@ final class GameRecorder {
     }
 
     private func pressBlock(for side: PieceColor) -> PressBlock? {
-        guard mode == .board, let boardPosition else { return nil }
+        guard let boardPosition else { return nil }
         let state = game.state
         if boardPosition == state.position {
             return clock.isRunning && state.sideToMove == side ? .noMove : nil
@@ -202,6 +202,7 @@ final class GameRecorder {
         saved.pgn = pgn
         saved.players = players
         context.insert(saved)
+        lastGameID = id
         isSaved = true
     }
 

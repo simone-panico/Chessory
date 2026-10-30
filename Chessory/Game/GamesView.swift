@@ -130,15 +130,7 @@ struct SavedGameRow: View {
         if players.isEmpty {
             return playerName.map { "\($0) · \(game.title)" } ?? game.title
         }
-        guard let me = sharing.me, let side = [PieceColor.white, .black].first(where: { players[$0]?.id == me.id }) else {
-            return game.title
-        }
-        let opponent = players.name(of: side.opponent)
-        switch game.result.winner {
-        case side: return "Won vs \(opponent)"
-        case side.opponent: return "Lost vs \(opponent)"
-        default: return game.result == .draw ? "Draw vs \(opponent)" : "Unfinished vs \(opponent)"
-        }
+        return game.title(for: sharing.me)
     }
 
     private func avatars(_ players: GamePlayers) -> some View {
