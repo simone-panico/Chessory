@@ -72,23 +72,27 @@ final class ChessClock {
         return times[side]
     }
 
-    func start(_ side: PieceColor) {
+    func start(_ side: PieceColor, at instant: ContinuousClock.Instant = .now) {
         guard phase == .idle else { return }
-        run(side)
+        run(side, from: instant)
     }
 
     func swapSides() {
         topSide = topSide.opponent
     }
 
-    func tap(_ side: PieceColor) {
+    func resetSides() {
+        topSide = .black
+    }
+
+    func tap(_ side: PieceColor, at instant: ContinuousClock.Instant = .now) {
         guard phase == .running(side) else { return }
-        settle(side)
+        settle(side, at: instant)
         if times[side] == .zero {
             flag(side)
         } else {
             times[side] += timeControl.increment
-            run(side.opponent)
+            run(side.opponent, from: instant)
         }
     }
 
@@ -111,8 +115,8 @@ final class ChessClock {
         phase = .idle
     }
 
-    private func run(_ side: PieceColor) {
-        let deadline = ContinuousClock.now + times[side]
+    private func run(_ side: PieceColor, from instant: ContinuousClock.Instant = .now) {
+        let deadline = instant + times[side]
         self.deadline = deadline
         phase = .running(side)
         lowTimeWarning = nil
@@ -137,8 +141,10 @@ final class ChessClock {
         phase = .flagged(side)
     }
 
-    private func settle(_ side: PieceColor) {
-        times[side] = remaining(for: side)
+    private func settle(_ side: PieceColor, at instant: ContinuousClock.Instant = .now) {
+        if let deadline {
+            times[side] = max(.zero, deadline - instant)
+        }
         countdownTask?.cancel()
         deadline = nil
     }

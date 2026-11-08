@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(GameRecorder.self) private var recorder
     @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
 
     var body: some View {
@@ -16,6 +17,15 @@ struct SettingsView: View {
                             Label("Style", systemImage: "paintpalette")
                         }
                     }
+                    NavigationLink {
+                        ClockSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(recorder.isAutomaticClock ? "Automatic" : "Manual")
+                        } label: {
+                            Label("Clock", systemImage: "timer")
+                        }
+                    }
                 }
             }
             .navigationTitle("Settings")
@@ -25,4 +35,5 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
+        .environment(GameRecorder())
 }

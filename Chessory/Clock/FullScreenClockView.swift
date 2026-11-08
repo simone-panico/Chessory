@@ -126,7 +126,7 @@ struct FullScreenClockView: View {
             return summary
         }
         if clock.phase == .idle {
-            return "Tap to start"
+            return recorder.isAutomaticClock ? "Starts with White's move" : "Tap to start"
         }
         return recorder.isBoardMissing ? "Board disconnected" : nil
     }
