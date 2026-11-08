@@ -35,10 +35,10 @@ struct GameReportView: View {
                                     .font(.headline)
                                 Spacer()
                                 count(of: classification, by: .white)
-                                MoveClassificationBadge(classification: classification, size: 28)
+                                MoveClassificationBadge(classification: classification, size: 24)
                                 count(of: classification, by: .black)
                             }
-                            .padding(.vertical, 2)
+                            .listRowInsets(.vertical, 4)
                             .listRowSeparator(.hidden)
                         }
                     } header: {
@@ -47,11 +47,12 @@ struct GameReportView: View {
                             Spacer()
                             king(.white)
                             Color.clear
-                                .frame(width: 28)
+                                .frame(width: 24)
                             king(.black)
                         }
                     }
                 }
+                .environment(\.defaultMinListRowHeight, 0)
             }
             .navigationTitle("Game report")
             .navigationBarTitleDisplayMode(.inline)
@@ -106,7 +107,7 @@ struct GameReportView: View {
                 .fontDesign(.rounded)
                 .monospacedDigit()
                 .foregroundStyle(classification.color)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 32)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
