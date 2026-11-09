@@ -30,7 +30,7 @@ final class GameRecorder {
     }
 
     private static let automaticClockKey = "automaticClock"
-    private static let settleTime = Duration.milliseconds(300)
+    private static let switchDelayKey = "automaticClockDelay"
 
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
@@ -45,6 +45,11 @@ final class GameRecorder {
             UserDefaults.standard.set(isAutomaticClock, forKey: Self.automaticClockKey)
         }
     }
+    var switchDelayMilliseconds: Int {
+        didSet {
+            UserDefaults.standard.set(switchDelayMilliseconds, forKey: Self.switchDelayKey)
+        }
+    }
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     @ObservationIgnored private var pendingSwitch: PendingSwitch?
@@ -53,6 +58,7 @@ final class GameRecorder {
 
     init() {
         isAutomaticClock = UserDefaults.standard.bool(forKey: Self.automaticClockKey)
+        switchDelayMilliseconds = UserDefaults.standard.object(forKey: Self.switchDelayKey) as? Int ?? 300
         stamp()
     }
 
@@ -146,8 +152,9 @@ final class GameRecorder {
     private func scheduleSwitch() {
         settleTask?.cancel()
         guard pendingSwitch != nil else { return }
+        let delay = Duration.milliseconds(switchDelayMilliseconds)
         settleTask = Task {
-            try? await Task.sleep(for: Self.settleTime)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled, boardPosition == game.state.position else { return }
             applyPendingSwitch()
         }
