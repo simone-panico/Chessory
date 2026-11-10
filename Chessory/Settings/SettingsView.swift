@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(GameRecorder.self) private var recorder
     @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
+    @AppStorage("clickSound") private var clickSound = ClickSound.tactile
 
     var body: some View {
         NavigationStack {
@@ -15,6 +16,15 @@ struct SettingsView: View {
                             Text(boardTheme.title)
                         } label: {
                             Label("Style", systemImage: "paintpalette")
+                        }
+                    }
+                    NavigationLink {
+                        SoundSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(clickSound.title)
+                        } label: {
+                            Label("Sounds", systemImage: "speaker.wave.2")
                         }
                     }
                     NavigationLink {
@@ -36,4 +46,5 @@ struct SettingsView: View {
 #Preview {
     SettingsView()
         .environment(GameRecorder())
+        .environment(ClockSoundPlayer())
 }
