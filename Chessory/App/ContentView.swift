@@ -11,6 +11,7 @@ struct ContentView: View {
     @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
     @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
+    @AppStorage("clickSound") private var clickSound = ClickSound.tactile
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
     @State private var isImportPresented = false
@@ -45,6 +46,7 @@ struct ContentView: View {
             }
         }
         .environment(\.boardTheme, boardTheme)
+        .environment(sounds)
         .sheet(isPresented: $isImportPresented) {
             PGNImportSheet()
         }
@@ -69,7 +71,7 @@ struct ContentView: View {
             case (.paused, .running):
                 break
             case (_, .running(let side)):
-                sounds.play(.switching(side.opponent))
+                sounds.play(.switching(side.opponent, clickSound))
             case (_, .paused):
                 sounds.play(.pause)
             case (_, .flagged):
