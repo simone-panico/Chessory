@@ -34,6 +34,13 @@ final class ChessClock {
         }
     }
 
+    private struct Switch {
+        let times: Times
+        let instant: ContinuousClock.Instant
+        let from: PieceColor?
+        let to: PieceColor
+    }
+
     var timeControl: TimeControl {
         didSet {
             UserDefaults.standard.set(timeControl.rawValue, forKey: TimeControl.storageKey)
@@ -44,8 +51,10 @@ final class ChessClock {
     private(set) var phase = Phase.idle
     private(set) var topSide = PieceColor.black
     private(set) var lowTimeWarning: PieceColor?
+    private(set) var switchCount = 0
     private var times: Times
     private var deadline: ContinuousClock.Instant?
+    @ObservationIgnored private var lastSwitch: Switch?
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
 
     static let lowTimeThreshold = Duration.seconds(10)
@@ -74,7 +83,9 @@ final class ChessClock {
 
     func start(_ side: PieceColor, at instant: ContinuousClock.Instant = .now) {
         guard phase == .idle else { return }
+        lastSwitch = Switch(times: times, instant: instant, from: nil, to: side)
         run(side, from: instant)
+        switchCount += 1
     }
 
     func swapSides() {
@@ -91,9 +102,23 @@ final class ChessClock {
         if times[side] == .zero {
             flag(side)
         } else {
+            lastSwitch = Switch(times: times, instant: instant, from: side, to: side.opponent)
             times[side] += timeControl.increment
             run(side.opponent, from: instant)
+            switchCount += 1
         }
+    }
+
+    func undoLastSwitch() {
+        guard let lastSwitch, phase == .running(lastSwitch.to) else { return }
+        self.lastSwitch = nil
+        times = lastSwitch.times
+        if let side = lastSwitch.from {
+            run(side, from: lastSwitch.instant)
+        } else {
+            stop(at: .idle)
+        }
+        switchCount += 1
     }
 
     func pause() {
@@ -108,11 +133,16 @@ final class ChessClock {
     }
 
     func reset() {
+        lastSwitch = nil
+        times = Times(timeControl.base)
+        stop(at: .idle)
+    }
+
+    private func stop(at phase: Phase) {
         countdownTask?.cancel()
         deadline = nil
         lowTimeWarning = nil
-        times = Times(timeControl.base)
-        phase = .idle
+        self.phase = phase
     }
 
     private func run(_ side: PieceColor, from instant: ContinuousClock.Instant = .now) {
@@ -136,9 +166,7 @@ final class ChessClock {
 
     private func flag(_ side: PieceColor) {
         times[side] = .zero
-        deadline = nil
-        lowTimeWarning = nil
-        phase = .flagged(side)
+        stop(at: .flagged(side))
     }
 
     private func settle(_ side: PieceColor, at instant: ContinuousClock.Instant = .now) {

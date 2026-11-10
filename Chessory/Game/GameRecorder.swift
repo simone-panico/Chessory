@@ -53,6 +53,7 @@ final class GameRecorder {
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     @ObservationIgnored private var pendingSwitch: PendingSwitch?
+    @ObservationIgnored private var switchedPlies = 0
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     private var ending: Ending?
 
@@ -129,10 +130,10 @@ final class GameRecorder {
             return
         }
         var next = game
-        let played = next.observe(position) != nil
+        let played = next.observe(position, maxTakeback: isAutomaticClock ? 1 : .max) != nil
         if played, !mayMove(next.state.sideToMove.opponent) { return }
         let changed = next != game
-        if changed, let pendingSwitch, next.plies.count > pendingSwitch.plies {
+        if changed, let pendingSwitch, pendingSwitch.plies >= switchedPlies, next.plies.count > pendingSwitch.plies {
             applyPendingSwitch()
         }
         game = next
@@ -164,6 +165,9 @@ final class GameRecorder {
         guard let pendingSwitch else { return }
         self.pendingSwitch = nil
         guard isAutomaticClock, !isOver else { return }
+        if pendingSwitch.plies <= switchedPlies {
+            clock.undoLastSwitch()
+        }
         switch clock.phase {
         case .idle where pendingSwitch.plies > 0:
             clock.start(pendingSwitch.side, at: pendingSwitch.since)
@@ -172,6 +176,7 @@ final class GameRecorder {
         default:
             break
         }
+        switchedPlies = pendingSwitch.plies
     }
 
     private func evaluateInBackground() {
@@ -280,6 +285,7 @@ final class GameRecorder {
     func reset() {
         settleTask?.cancel()
         pendingSwitch = nil
+        switchedPlies = 0
         game.reset()
         clocks.removeAll()
         clock.reset()

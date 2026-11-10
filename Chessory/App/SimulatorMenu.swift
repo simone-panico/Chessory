@@ -18,6 +18,10 @@ struct SimulatorMenu: View {
                 slideRandomMove()
             }
             .disabled(recorder.isOver)
+            Button("Correct last move", systemImage: "arrow.triangle.2.circlepath") {
+                correctLastMove()
+            }
+            .disabled(recorder.game.plies.isEmpty || recorder.isOver)
             Button("Play sample game", systemImage: "text.book.closed") {
                 for ply in Game(san: Self.sampleMoves).plies {
                     recorder.observe(ply.state.position)
@@ -52,6 +56,15 @@ struct SimulatorMenu: View {
                 try? await Task.sleep(for: .milliseconds(120))
             }
         }
+    }
+
+    private func correctLastMove() {
+        let game = recorder.game
+        let previous = game.plies.dropLast().last?.state ?? game.start
+        guard let last = game.plies.last,
+            let move = previous.legalMoves.filter({ $0 != last.move }).randomElement()
+        else { return }
+        recorder.observe(previous.applying(move).position)
     }
 
     private func path(of move: Move, in moves: [Move]) -> [Move] {

@@ -63,6 +63,17 @@ struct GameTests {
         #expect(game.sanMoves == ["e4"])
     }
 
+    @Test func limitsTakebackToLastMove() {
+        var game = Game()
+        game.observe("e2e4", "e7e5")
+        game.observe(.standard, maxTakeback: 1)
+        #expect(game.sanMoves == ["e4", "e5"])
+        game.observe(GameState.initial.playing("e2e4", "d7d5").position, maxTakeback: 1)
+        #expect(game.sanMoves == ["e4", "d5"])
+        game.observe(GameState.initial.playing("e2e4").position, maxTakeback: 1)
+        #expect(game.sanMoves == ["e4"])
+    }
+
     @Test func resetsOnStartPosition() {
         var game = Game()
         game.observe("e2e4", "e7e5")

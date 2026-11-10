@@ -64,15 +64,16 @@ struct ContentView: View {
                 recorder.save(in: modelContext)
             }
         }
-        .onChange(of: recorder.clock.phase) { old, new in
-            switch (old, new) {
-            case (.paused, .running):
-                break
-            case (_, .running(let side)):
+        .onChange(of: recorder.clock.switchCount) {
+            if case .running(let side) = recorder.clock.phase {
                 sounds.play(.switching(side.opponent))
-            case (_, .paused):
+            }
+        }
+        .onChange(of: recorder.clock.phase) { _, phase in
+            switch phase {
+            case .paused:
                 sounds.play(.pause)
-            case (_, .flagged):
+            case .flagged:
                 sounds.play(.timeEnded)
                 Task {
                     await session.beep()
