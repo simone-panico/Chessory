@@ -53,7 +53,7 @@ final class GameRecorder {
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     @ObservationIgnored private var pendingSwitch: PendingSwitch?
-    @ObservationIgnored private var switchedPlies = 0
+    @ObservationIgnored private var switchedPlies: [Game.Ply] = []
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     private var ending: Ending?
 
@@ -121,6 +121,7 @@ final class GameRecorder {
     }
 
     func observe(_ position: Position?) {
+        let previous = boardPosition
         boardPosition = position
         guard let position else { return }
         guard !isOver else {
@@ -133,7 +134,7 @@ final class GameRecorder {
         let played = next.observe(position, maxTakeback: isAutomaticClock ? 1 : .max) != nil
         if played, !mayMove(next.state.sideToMove.opponent) { return }
         let changed = next != game
-        if changed, let pendingSwitch, pendingSwitch.plies >= switchedPlies, next.plies.count > pendingSwitch.plies {
+        if changed, let pendingSwitch, pendingSwitch.plies >= switchedPlies.count, next.plies.count > pendingSwitch.plies {
             applyPendingSwitch()
         }
         game = next
@@ -146,6 +147,8 @@ final class GameRecorder {
             clock.pause()
         } else if changed, isAutomaticClock {
             pendingSwitch = PendingSwitch(plies: game.plies.count, side: game.state.sideToMove, since: .now)
+        } else if let pending = pendingSwitch, previous != position, position == game.state.position {
+            pendingSwitch = PendingSwitch(plies: pending.plies, side: pending.side, since: .now)
         }
         scheduleSwitch()
     }
@@ -165,18 +168,25 @@ final class GameRecorder {
         guard let pendingSwitch else { return }
         self.pendingSwitch = nil
         guard isAutomaticClock, !isOver else { return }
-        if pendingSwitch.plies <= switchedPlies {
+        if !game.plies.starts(with: switchedPlies) {
             clock.undoLastSwitch()
         }
         switch clock.phase {
         case .idle where pendingSwitch.plies > 0:
-            clock.start(pendingSwitch.side, at: pendingSwitch.since)
+            let mover = pendingSwitch.side.opponent
+            clock.start(mover, at: pendingSwitch.since)
+            switchClock(from: mover, at: pendingSwitch.since)
         case .running(let side) where side != pendingSwitch.side:
             switchClock(from: side, at: pendingSwitch.since)
         default:
             break
         }
-        switchedPlies = pendingSwitch.plies
+        switchedPlies = game.plies
+    }
+
+    func pauseClock() {
+        applyPendingSwitch()
+        clock.pause()
     }
 
     private func evaluateInBackground() {
@@ -285,7 +295,7 @@ final class GameRecorder {
     func reset() {
         settleTask?.cancel()
         pendingSwitch = nil
-        switchedPlies = 0
+        switchedPlies = []
         game.reset()
         clocks.removeAll()
         clock.reset()

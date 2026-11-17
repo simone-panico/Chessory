@@ -36,7 +36,7 @@ final class ChessClock {
 
     private struct Switch {
         let times: Times
-        let instant: ContinuousClock.Instant
+        var instant: ContinuousClock.Instant
         let from: PieceColor?
         let to: PieceColor
     }
@@ -55,6 +55,7 @@ final class ChessClock {
     private var times: Times
     private var deadline: ContinuousClock.Instant?
     @ObservationIgnored private var lastSwitch: Switch?
+    @ObservationIgnored private var pausedAt: ContinuousClock.Instant?
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
 
     static let lowTimeThreshold = Duration.seconds(10)
@@ -124,11 +125,16 @@ final class ChessClock {
     func pause() {
         guard case .running(let side) = phase else { return }
         settle(side)
+        pausedAt = .now
         phase = times[side] == .zero ? .flagged(side) : .paused(side)
     }
 
     func resume() {
         guard case .paused(let side) = phase else { return }
+        if let pausedAt {
+            lastSwitch?.instant += .now - pausedAt
+        }
+        pausedAt = nil
         run(side)
     }
 
@@ -155,11 +161,11 @@ final class ChessClock {
             let warning = deadline - Self.lowTimeThreshold
             if warning > .now {
                 try? await Task.sleep(until: warning, tolerance: .zero, clock: .continuous)
-                guard self.deadline == deadline, case .running = phase else { return }
+                guard !Task.isCancelled, self.deadline == deadline, case .running = phase else { return }
                 lowTimeWarning = side
             }
             try? await Task.sleep(until: deadline, tolerance: .zero, clock: .continuous)
-            guard self.deadline == deadline, case .running(let side) = phase else { return }
+            guard !Task.isCancelled, self.deadline == deadline, case .running(let side) = phase else { return }
             flag(side)
         }
     }

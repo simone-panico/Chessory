@@ -92,7 +92,7 @@ struct ClockPlayButton: View {
             }
         case .running:
             Button("Pause", systemImage: "pause.fill") {
-                recorder.clock.pause()
+                recorder.pauseClock()
             }
         case .paused where recorder.isOver:
             Image(systemName: "flag.checkered")
