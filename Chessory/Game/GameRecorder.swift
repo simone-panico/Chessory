@@ -59,7 +59,7 @@ final class GameRecorder {
 
     init() {
         isAutomaticClock = UserDefaults.standard.bool(forKey: Self.automaticClockKey)
-        switchDelayMilliseconds = UserDefaults.standard.object(forKey: Self.switchDelayKey) as? Int ?? 300
+        switchDelayMilliseconds = UserDefaults.standard.object(forKey: Self.switchDelayKey) as? Int ?? 150
         stamp()
     }
 
