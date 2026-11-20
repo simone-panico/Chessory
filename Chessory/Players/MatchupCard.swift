@@ -1,3 +1,5 @@
+import ChessnutProtocol
+import ChessRules
 import SwiftUI
 
 struct MatchupCard: View {
@@ -13,6 +15,10 @@ struct MatchupCard: View {
         var player: ReferenceWritableKeyPath<GameRecorder, Player?> {
             self == .top ? \.topPlayer : \.bottomPlayer
         }
+
+        var side: PieceColor {
+            self == .top ? .black : .white
+        }
     }
 
     @Environment(GameRecorder.self) private var recorder
@@ -25,17 +31,27 @@ struct MatchupCard: View {
         let timeControl = recorder.clock.timeControl
         HStack(alignment: .top) {
             slot(.bottom)
-            VStack(spacing: 2) {
-                Text(timeControl.label)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                Text(timeControl.category)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+            VStack(spacing: 8) {
+                VStack(spacing: 2) {
+                    Text(timeControl.label)
+                        .font(.system(size: 34, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(timeControl.category)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize()
+                .frame(height: avatarSize)
+                if recorder.isAutomaticClock {
+                    Button("Swap colors", systemImage: "arrow.left.arrow.right", action: recorder.swapPlayers)
+                        .labelStyle(.iconOnly)
+                        .fontWeight(.semibold)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .disabled(recorder.topPlayer == nil && recorder.bottomPlayer == nil)
+                }
             }
-            .fixedSize()
-            .frame(height: avatarSize)
             slot(.top)
         }
         .padding(.vertical, 24)
@@ -70,6 +86,17 @@ struct MatchupCard: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                }
+                if recorder.isAutomaticClock {
+                    Label {
+                        Text(seat.side.name)
+                    } icon: {
+                        Image(Piece(color: seat.side, kind: .king).assetName)
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity)

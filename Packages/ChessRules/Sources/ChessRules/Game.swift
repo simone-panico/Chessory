@@ -36,9 +36,9 @@ public struct Game: Equatable, Sendable {
     }
 
     @discardableResult
-    public mutating func observe(_ position: Position) -> Move? {
+    public mutating func observe(_ position: Position, maxTakeback: Int = .max) -> Move? {
         let history = [start] + plies.map(\.state)
-        for index in history.indices.reversed() {
+        for index in history.indices.reversed() where index >= plies.count - maxTakeback {
             let state = history[index]
             if position == state.position {
                 plies.removeSubrange(index...)
