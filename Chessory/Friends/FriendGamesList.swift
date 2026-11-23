@@ -6,21 +6,37 @@ struct FriendGamesList: View {
     @State private var state = LoadState.loading
 
     var body: some View {
-        List(games) { friendGame in
-            NavigationLink(value: friendGame.game) {
-                SavedGameRow(game: friendGame.game, playerName: friendGame.playerName)
+        let liveGames = sharing.liveGames
+        List {
+            if !liveGames.isEmpty {
+                Section("Live now") {
+                    ForEach(liveGames) { snapshot in
+                        NavigationLink(value: snapshot) {
+                            LiveGameRow(snapshot: snapshot)
+                        }
+                    }
+                }
+            }
+            Section {
+                ForEach(games) { friendGame in
+                    NavigationLink(value: friendGame.game) {
+                        SavedGameRow(game: friendGame.game, playerName: friendGame.playerName)
+                    }
+                }
             }
         }
         .overlay {
-            if games.isEmpty {
+            if games.isEmpty, liveGames.isEmpty {
                 placeholder
             }
         }
         .task(id: sharing.status) {
+            await sharing.refreshLiveGames()
             await load()
         }
         .refreshable {
             await load()
+            await sharing.refreshLiveGames()
         }
     }
 

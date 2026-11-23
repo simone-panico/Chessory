@@ -3,13 +3,13 @@ import ChessRules
 import SwiftUI
 
 struct PlayerBar: View {
-    @Environment(GameRecorder.self) private var recorder
     let side: PieceColor
-
-    private var clock: ChessClock { recorder.clock }
+    let players: GamePlayers
+    let position: Position
+    var isRunning = false
+    var remaining: ((Date) -> Duration)?
 
     var body: some View {
-        let players = recorder.players
         HStack(spacing: 10) {
             if let player = players[side] {
                 PlayerAvatar(player: player, size: 36, side: side)
@@ -22,11 +22,13 @@ struct PlayerBar: View {
                 Text(players.name(of: side))
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                material(in: recorder.game.state.position)
+                material(in: position)
             }
             Spacer(minLength: 8)
-            TimelineView(.animation(minimumInterval: 0.1, paused: !clock.isRunning)) { _ in
-                time(clock.remaining(for: side))
+            if let remaining {
+                TimelineView(.animation(minimumInterval: 0.1, paused: !isRunning)) { context in
+                    time(remaining(context.date))
+                }
             }
         }
         .padding(.horizontal)
@@ -55,10 +57,7 @@ struct PlayerBar: View {
     }
 
     private func time(_ remaining: Duration) -> some View {
-        let highlight: Color? = switch clock.phase {
-        case .running(side): remaining < ChessClock.lowTimeThreshold ? .red : .accentColor
-        default: nil
-        }
+        let highlight: Color? = isRunning ? (remaining < ChessClock.lowTimeThreshold ? .red : .accentColor) : nil
         return Text(remaining.clockText)
             .font(.system(.title3, design: .rounded, weight: .semibold))
             .monospacedDigit()

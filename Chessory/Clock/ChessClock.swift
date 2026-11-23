@@ -67,8 +67,12 @@ final class ChessClock {
         times = Times(timeControl.base)
     }
 
+    var runningSide: PieceColor? {
+        if case .running(let side) = phase { side } else { nil }
+    }
+
     var isRunning: Bool {
-        if case .running = phase { true } else { false }
+        runningSide != nil
     }
 
     var flagged: PieceColor? {

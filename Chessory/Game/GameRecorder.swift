@@ -120,6 +120,22 @@ final class GameRecorder {
         return game.pgn(tags: tags, result: result, clocks: isTimed ? clocks : [])
     }
 
+    func liveSnapshot(by player: Player) -> LiveSnapshot {
+        LiveSnapshot(
+            playerID: player.id,
+            playerName: player.name,
+            gameID: id,
+            moves: sanMoves,
+            players: players,
+            timeControl: isTimed ? clock.timeControl : nil,
+            white: clock.remaining(for: .white),
+            black: clock.remaining(for: .black),
+            running: clock.runningSide,
+            result: result,
+            updatedAt: .now
+        )
+    }
+
     func observe(_ position: Position?) {
         let previous = boardPosition
         boardPosition = position

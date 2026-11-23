@@ -75,7 +75,7 @@ struct GameDetailView: View {
         .navigationTitle(game.title)
         .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .hidesTabBar()
         .background(SwipeBackDisabler())
         .toolbar {
             if isEditable || !players.isEmpty {

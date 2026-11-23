@@ -12,6 +12,10 @@ struct ContentView: View {
     @State private var sounds = ClockSoundPlayer()
     @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
     @AppStorage("clickSound") private var clickSound = ClickSound.tactile
+    @AppStorage("shareLiveGames") private var sharesLiveGames = true
+    @State private var live = LiveBroadcast()
+    @State private var watchedGame: LiveSnapshot?
+    @State private var tabBar = TabBarVisibility()
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
     @State private var isImportPresented = false
@@ -33,6 +37,21 @@ struct ContentView: View {
         SyncKey(isActive: scenePhase == .active, status: sharing.status, games: games.map { "\($0.id) \($0.hasReview)" })
     }
 
+    private var liveKey: LiveKey {
+        LiveKey(
+            playerID: sharing.status == .signedIn ? sharing.me?.id : nil,
+            isEnabled: sharesLiveGames,
+            moves: recorder.sanMoves,
+            phase: recorder.clock.phase,
+            result: recorder.result,
+            players: recorder.players
+        )
+    }
+
+    private var showsLiveAccessory: Bool {
+        !sharing.liveGames.isEmpty && !tabBar.isHidden && (recorder.isEmpty || recorder.isOver)
+    }
+
     var body: some View {
         TabView(selection: selection) {
             Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
@@ -45,8 +64,22 @@ struct ContentView: View {
                 SettingsView()
             }
         }
+        .tabViewBottomAccessory(isEnabled: showsLiveAccessory) {
+            LiveAccessory(games: sharing.liveGames) { game in
+                watchedGame = game
+            }
+        }
+        .sheet(item: $watchedGame) { game in
+            NavigationStack {
+                LiveGameView(snapshot: game)
+                    .navigationDestination(for: SavedGame.self) { game in
+                        GameDetailView(game: game)
+                    }
+            }
+        }
         .environment(\.boardTheme, boardTheme)
         .environment(sounds)
+        .environment(tabBar)
         .sheet(isPresented: $isImportPresented) {
             PGNImportSheet()
         }
@@ -56,6 +89,23 @@ struct ContentView: View {
         .task(id: syncKey) {
             if scenePhase == .active {
                 await sharing.sync(games)
+            }
+        }
+        .task(id: LiveRefreshKey(isActive: scenePhase == .active, status: sharing.status)) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                await sharing.refreshLiveGames()
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
+        .task(id: liveKey) {
+            try? await Task.sleep(for: .milliseconds(300))
+            while !Task.isCancelled, sharing.status == .signedIn, let me = sharing.me {
+                let snapshot = recorder.liveSnapshot(by: me)
+                let shared = sharesLiveGames ? snapshot : snapshot.idle
+                live.publish(shared)
+                guard !shared.isIdle, shared.result == .ongoing else { return }
+                try? await Task.sleep(for: .seconds(60))
             }
         }
         .onChange(of: session.position) { _, position in
@@ -111,4 +161,18 @@ private struct SyncKey: Equatable {
     let isActive: Bool
     let status: FriendSharing.Status
     let games: [String]
+}
+
+private struct LiveRefreshKey: Equatable {
+    let isActive: Bool
+    let status: FriendSharing.Status
+}
+
+private struct LiveKey: Equatable {
+    let playerID: String?
+    let isEnabled: Bool
+    let moves: [String]
+    let phase: ChessClock.Phase
+    let result: GameResult
+    let players: GamePlayers
 }
