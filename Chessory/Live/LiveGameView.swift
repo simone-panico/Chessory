@@ -5,6 +5,7 @@ import SwiftUI
 struct LiveGameView: View {
     @State private var feed: LiveGameFeed
     @State private var analysis = EngineAnalysis()
+    @State private var viewedPly: Int?
     @State private var isFlipped = false
 
     init(snapshot: LiveSnapshot) {
@@ -23,9 +24,25 @@ struct LiveGameView: View {
         return ["Move \(snapshot.moveNumber)", snapshot.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
+    private var currentPly: Int {
+        let count = feed.game.plies.count
+        return min(viewedPly ?? count, count)
+    }
+
+    private var plySelection: Binding<Int> {
+        Binding {
+            currentPly
+        } set: { target in
+            viewedPly = target == feed.game.plies.count ? nil : target
+        }
+    }
+
     var body: some View {
-        let state = feed.game.state
-        content(state)
+        let game = feed.game
+        let ply = currentPly
+        let current = ply == 0 ? nil : game.plies[ply - 1]
+        let state = current?.state ?? game.start
+        content(state, lastMove: current?.move)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
@@ -49,6 +66,10 @@ struct LiveGameView: View {
                 guard !Task.isCancelled, !feed.snapshot.isIdle else { return }
                 await analysis.analyze(state)
             }
+            .onChange(of: feed.snapshot.gameID) {
+                viewedPly = nil
+            }
+            .sensoryFeedback(.impact(weight: .medium), trigger: viewedPly)
     }
 
     private var header: some View {
@@ -64,7 +85,7 @@ struct LiveGameView: View {
     }
 
     @ViewBuilder
-    private func content(_ state: GameState) -> some View {
+    private func content(_ state: GameState, lastMove: Move?) -> some View {
         if feed.snapshot.isIdle {
             ContentUnavailableView(
                 "No live game",
@@ -79,13 +100,17 @@ struct LiveGameView: View {
                 Color.clear
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
-                        BoardView(state: state, lastMove: feed.game.plies.last?.move, isFlipped: isFlipped)
+                        BoardView(state: state, lastMove: lastMove, isFlipped: isFlipped)
                             .equatable()
                     }
                 playerBar(topSide.opponent, position: state.position)
                 Spacer(minLength: 0)
-                status
-                    .padding(.bottom, 12)
+                VStack(spacing: 12) {
+                    status
+                    MoveControls(plies: feed.game.plies, ply: plySelection)
+                }
+                .padding()
+                .animation(.snappy, value: viewedPly == nil)
             }
         }
     }
@@ -120,10 +145,18 @@ struct LiveGameView: View {
                     .controlSize(.large)
                 }
             }
+        } else if viewedPly != nil {
+            Button {
+                viewedPly = nil
+            } label: {
+                Label("Back to live", systemImage: "dot.radiowaves.left.and.right")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
         } else if feed.isStale {
             statusLabel("Connection lost", systemImage: "wifi.exclamationmark", color: .orange)
-        } else {
-            statusLabel(feed.snapshot.lastMove ?? "Game started", systemImage: nil, color: .primary)
         }
     }
 
@@ -144,19 +177,12 @@ struct LiveGameView: View {
         return "\(players.name(of: winner.opponent)) resigned, \(name) wins"
     }
 
-    private func statusLabel(_ text: String, systemImage: String?, color: Color) -> some View {
-        Group {
-            if let systemImage {
-                Label(text, systemImage: systemImage)
-            } else {
-                Text(text)
-                    .monospacedDigit()
-            }
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(color)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .glassEffect()
+    private func statusLabel(_ text: String, systemImage: String, color: Color) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .glassEffect()
     }
 }
