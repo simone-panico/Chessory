@@ -16,6 +16,10 @@ struct FullScreenClockView: View {
 
     private var clock: ChessClock { recorder.clock }
 
+    private var canSwapColors: Bool {
+        recorder.isAutomaticClock && clock.phase == .idle
+    }
+
     private var canEndGame: Bool {
         if case .paused = clock.phase { !recorder.isOver } else { false }
     }
@@ -39,6 +43,7 @@ struct FullScreenClockView: View {
                     .position(x: geometry.size.width / 2, y: topHeight + 20)
             }
             .animation(.spring(response: 0.55, dampingFraction: 0.86), value: clock.phase)
+            .animation(.snappy, value: clock.topSide)
         }
         .background {
             LinearGradient(
@@ -85,6 +90,9 @@ struct FullScreenClockView: View {
             ClockPlayButton { block in
                 refusal = Refusal(side: nil, block: block)
             }
+            if canSwapColors {
+                Button("Swap colors", systemImage: "arrow.up.arrow.down", action: clock.swapSides)
+            }
             if canEndGame {
                 Button("End game", systemImage: "flag.checkered") {
                     isConfirmingEnd = true
@@ -105,7 +113,8 @@ struct FullScreenClockView: View {
             phase: clock.phase,
             caption: caption(for: side),
             isFlipped: side == clock.topSide,
-            player: clock.phase == .idle ? recorder.players[side] : nil
+            player: clock.phase == .idle ? recorder.players[side] : nil,
+            showsColor: canSwapColors
         )
             .onTapGesture {
                 press(side)

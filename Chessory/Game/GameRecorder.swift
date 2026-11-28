@@ -299,7 +299,8 @@ final class GameRecorder {
         game.reset()
         clocks.removeAll()
         clock.reset()
-        if isAutomaticClock {
+        if isAutomaticClock, clock.topSide == .white {
+            swapPlayers()
             clock.resetSides()
         }
         ending = nil

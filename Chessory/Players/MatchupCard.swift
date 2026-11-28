@@ -15,10 +15,6 @@ struct MatchupCard: View {
         var player: ReferenceWritableKeyPath<GameRecorder, Player?> {
             self == .top ? \.topPlayer : \.bottomPlayer
         }
-
-        var side: PieceColor {
-            self == .top ? .black : .white
-        }
     }
 
     @Environment(GameRecorder.self) private var recorder
@@ -68,12 +64,17 @@ struct MatchupCard: View {
 
     private func slot(_ seat: Seat) -> some View {
         let player = recorder[keyPath: seat.player]
+        let side = seat == .top ? recorder.clock.topSide : recorder.clock.topSide.opponent
         return Button {
             editing = seat
         } label: {
             VStack(spacing: 8) {
                 if let player {
-                    PlayerAvatar(player: player, size: avatarSize)
+                    PlayerAvatar(player: player, size: avatarSize, side: recorder.isAutomaticClock ? side : nil)
+                    Text(player.name)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 } else {
                     Image(systemName: "person.crop.circle.badge.plus")
                         .font(.system(size: 60))
@@ -81,17 +82,11 @@ struct MatchupCard: View {
                         .foregroundStyle(.tint)
                         .frame(width: avatarSize, height: avatarSize)
                 }
-                if let player {
-                    Text(player.name)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                if recorder.isAutomaticClock {
+                if player == nil, recorder.isAutomaticClock {
                     Label {
-                        Text(seat.side.name)
+                        Text(side.name)
                     } icon: {
-                        Image(Piece(color: seat.side, kind: .king).assetName)
+                        Image(Piece(color: side, kind: .king).assetName)
                             .resizable()
                             .frame(width: 16, height: 16)
                     }
