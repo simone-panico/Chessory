@@ -1,7 +1,7 @@
 import ChessnutProtocol
 import ChessRules
 
-extension GameResult {
+nonisolated extension GameResult {
     var winner: PieceColor? {
         switch self {
         case .whiteWins: .white
