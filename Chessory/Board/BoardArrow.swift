@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct BoardArrow: Shape {
+nonisolated struct BoardArrow: Shape {
     let points: [CGPoint]
     let width: CGFloat
 

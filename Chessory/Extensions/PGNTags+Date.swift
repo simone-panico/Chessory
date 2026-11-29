@@ -1,7 +1,7 @@
 import ChessRules
 import Foundation
 
-extension PGNTags {
+nonisolated extension PGNTags {
     var start: Date? {
         let date = date.split(separator: ".").compactMap { Int($0) }
         guard date.count == 3 else { return nil }

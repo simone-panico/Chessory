@@ -166,11 +166,15 @@ final class FriendSharing {
         let friends = try await loadFriends()
         let players = await withTaskGroup(of: Player.self) { group in
             for friend in friends {
-                group.addTask {
+                group.addImmediateTask {
                     await Player(friend)
                 }
             }
-            return await group.reduce(into: []) { $0.append($1) }
+            var players: [Player] = []
+            for await player in group {
+                players.append(player)
+            }
+            return players
         }
         return players.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
