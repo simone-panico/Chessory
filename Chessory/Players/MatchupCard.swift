@@ -3,10 +3,8 @@ import ChessRules
 import SwiftUI
 
 struct MatchupCard: View {
-    private enum Seat: Identifiable {
+    private enum Seat {
         case top, bottom
-
-        var id: Self { self }
 
         var other: Seat {
             self == .top ? .bottom : .top
@@ -19,7 +17,6 @@ struct MatchupCard: View {
 
     @Environment(GameRecorder.self) private var recorder
     @Environment(FriendSharing.self) private var sharing
-    @State private var editing: Seat?
 
     private let avatarSize: CGFloat = 72
 
@@ -57,18 +54,18 @@ struct MatchupCard: View {
         .animation(.snappy, value: recorder.topPlayer)
         .animation(.snappy, value: recorder.bottomPlayer)
         .animation(.snappy, value: timeControl)
-        .sheet(item: $editing) { seat in
-            PlayerPicker(selection: binding(seat), excluded: recorder[keyPath: seat.other.player])
-        }
     }
 
     private func slot(_ seat: Seat) -> some View {
         let player = recorder[keyPath: seat.player]
         let side = seat == .top ? recorder.clock.topSide : recorder.clock.topSide.opponent
         let isAutomatic = recorder.clockSettings.isAutomatic
-        return PlayerSlot(player: player, size: avatarSize, side: isAutomatic && player != nil ? side : nil) {
-            editing = seat
-        } footer: {
+        return PlayerSlot(
+            player: binding(seat),
+            excluded: recorder[keyPath: seat.other.player],
+            size: avatarSize,
+            side: isAutomatic && player != nil ? side : nil
+        ) {
             if isAutomatic, player == nil {
                 Label {
                     Text(side.name)

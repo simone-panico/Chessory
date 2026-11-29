@@ -14,6 +14,7 @@ struct GameDetailView: View {
     @State private var isFlipped = false
     @State private var isReportPresented = false
     @State private var isPlayersPresented = false
+    @State private var isWide = false
 
     private var isFinished: Bool {
         game.result != .ongoing
@@ -57,6 +58,10 @@ struct GameDetailView: View {
         return [game.isImported ? "Imported" : nil, date, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
+    private var caption: String {
+        players.isEmpty ? subtitle : resultCaption
+    }
+
     var body: some View {
         ZStack {
             if let replay {
@@ -64,25 +69,18 @@ struct GameDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .detectsWideLayout($isWide)
         .background(Color(.secondarySystemBackground))
         .navigationTitle(game.title)
-        .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
+        .navigationSubtitle(caption)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: isWide ? .title : nil)
         .hidesTabBar()
         .background(SwipeBackDisabler())
         .toolbar {
-            if isEditable || !players.isEmpty {
+            if !isWide {
                 ToolbarItem(placement: .principal) {
-                    if isEditable {
-                        Button {
-                            isPlayersPresented = true
-                        } label: {
-                            titleView
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        titleView
-                    }
+                    titleButton
                 }
             }
             ToolbarItemGroup {
@@ -124,13 +122,43 @@ struct GameDetailView: View {
     }
 
     @ViewBuilder
-    private var titleView: some View {
-        if players.isEmpty {
-            Text(game.title)
-                .font(.headline)
-        } else {
-            playersHeader
+    private var titleMenu: some View {
+        if isEditable {
+            Button("Edit players", systemImage: "person.2") {
+                isPlayersPresented = true
+            }
         }
+        ShareLink("Share PGN", item: game.pgn)
+    }
+
+    private var titleButton: some View {
+        Menu {
+            titleMenu
+        } label: {
+            HStack(spacing: 6) {
+                if players.isEmpty {
+                    Text(game.title)
+                        .font(.headline)
+                } else {
+                    playersHeader
+                }
+                Image(systemName: "chevron.down.circle.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var columnTitle: some View {
+        VStack(spacing: 2) {
+            titleButton
+            Text(caption)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding([.horizontal, .top])
     }
 
     private var playersHeader: some View {
@@ -178,10 +206,19 @@ struct GameDetailView: View {
                             }
                         }
                     VStack(spacing: 0) {
+                        columnTitle
                         infoPanel
-                        bottomBar
-                            .padding([.horizontal, .bottom])
+                        VStack(spacing: 12) {
+                            ReviewClocks(game: game, ply: gamePly, sideToMove: state.sideToMove)
+                            moveList(line, classifications: classifications)
+                            MoveControls(plies: line.plies, ply: $ply, classifications: classifications, branch: branch, showsStrip: false)
+                                .overlay {
+                                    backToGameButton
+                                }
+                        }
+                        .padding([.horizontal, .bottom])
                     }
+                    .frame(minWidth: WideLayout.sideColumnMinWidth)
                 }
             } else {
                 VStack(spacing: 0) {
@@ -223,19 +260,42 @@ struct GameDetailView: View {
     private var backToGameSpace: some View {
         Color.clear
             .overlay {
-                if exploration != nil {
-                    Button {
-                        jump(to: gamePly)
-                    } label: {
-                        Label("Back to game", systemImage: "arrow.uturn.backward")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.capsule)
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
-                }
+                backToGameButton
             }
-            .animation(.snappy, value: exploration == nil)
+    }
+
+    private var backToGameButton: some View {
+        ZStack {
+            if exploration != nil {
+                Button {
+                    jump(to: gamePly)
+                } label: {
+                    Label("Back to game", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: exploration == nil)
+    }
+
+    private func moveList(_ line: Game, classifications: [MoveClassification?]) -> some View {
+        MoveList(
+            moves: line.plies.map(\.san),
+            clocks: exploration == nil ? game.clocks : Array(game.clocks.prefix(branch ?? 0)),
+            result: exploration == nil ? game.result : .ongoing,
+            classifications: classifications,
+            current: ply,
+            branch: branch
+        ) { target in
+            ply = target
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(.tertiarySystemBackground))
+        .clipShape(.rect(cornerRadius: 18))
     }
 
     private func classifications(in line: Game) -> [MoveClassification?] {

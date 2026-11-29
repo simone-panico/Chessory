@@ -17,13 +17,13 @@ struct ClockPlayButton: View {
                 recorder.pauseClock()
             }
         case .paused where recorder.isOver:
-            Image(systemName: "flag.checkered")
+            Label("Game over", systemImage: "flag.checkered")
         case .paused:
             Button("Resume", systemImage: "play.fill") {
                 recorder.clock.resume()
             }
         case .flagged:
-            Image(systemName: "flag.fill")
+            Label("Flag fell", systemImage: "flag.fill")
                 .foregroundStyle(.red)
         }
     }

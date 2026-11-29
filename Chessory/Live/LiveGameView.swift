@@ -7,6 +7,7 @@ struct LiveGameView: View {
     @State private var analysis = EngineAnalysis()
     @State private var viewedPly: Int?
     @State private var isFlipped = false
+    @State private var isWide = false
     @AppStorage(SettingsKey.liveBestMoveArrow) private var showsBestMove = true
 
     private struct AnalysisKey: Equatable {
@@ -52,13 +53,17 @@ struct LiveGameView: View {
         let moves = MoveClassifier.reviewedMoves(in: game, line: analysis.line(at:))
         content(state, lastMove: current?.move, moves: moves)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .detectsWideLayout($isWide)
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: showsColumnTitle ? .title : nil)
             .hidesTabBar()
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    header
+                if !showsColumnTitle {
+                    ToolbarItem(placement: .principal) {
+                        header
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Toggle("Best move", systemImage: "arrow.up.right", isOn: $showsBestMove)
@@ -88,6 +93,10 @@ struct LiveGameView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: viewedPly)
     }
 
+    private var showsColumnTitle: Bool {
+        isWide && !feed.snapshot.isIdle
+    }
+
     private var header: some View {
         HStack(spacing: 6) {
             if feed.isLive {
@@ -100,6 +109,17 @@ struct LiveGameView: View {
         }
     }
 
+    private var columnTitle: some View {
+        VStack(spacing: 2) {
+            header
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding([.horizontal, .top])
+    }
+
     @ViewBuilder
     private func content(_ state: GameState, lastMove: Move?, moves: [GameReview.Move?]) -> some View {
         if feed.snapshot.isIdle {
@@ -110,50 +130,107 @@ struct LiveGameView: View {
             )
         } else {
             let topSide: PieceColor = isFlipped ? .white : .black
-            let evaluations = evaluations(in: feed.game)
             let classifications = moves.map { $0?.classification }
             let badge = currentPly == 0 ? nil : classifications[currentPly - 1]
-            VStack(spacing: 0) {
-                playerBar(topSide, position: state.position, moves: moves)
-                EvalBar(score: analysis.line(at: state)?.score, state: state)
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        BoardView(
-                            state: state,
-                            lastMove: lastMove,
-                            arrow: showsBestMove ? analysis.line(at: state)?.bestMove : nil,
-                            badge: badge,
-                            isFlipped: isFlipped
-                        )
-                        .equatable()
-                    }
-                    .layoutPriority(1)
-                playerBar(topSide.opponent, position: state.position, moves: moves)
-                EvaluationGraph(
-                    points: evaluations,
-                    count: evaluations.count,
-                    classifications: classifications,
-                    marker: currentPly,
-                    cornerRadius: 18
-                ) { target in
-                    plySelection.wrappedValue = target
-                }
+            let line = analysis.line(at: state)
+            let board = Color.clear
+                .aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 18)
-                        .strokeBorder(.separator)
+                    BoardView(
+                        state: state,
+                        lastMove: lastMove,
+                        arrow: showsBestMove ? line?.bestMove : nil,
+                        badge: badge,
+                        isFlipped: isFlipped
+                    )
+                    .equatable()
                 }
-                .frame(maxHeight: 120)
-                .padding([.horizontal, .top])
-                .overlay(alignment: .bottom) {
-                    status
-                        .padding(.bottom, 8)
-                        .animation(.snappy, value: viewedPly == nil)
+            let evalBar = EvalBar(score: line?.score, state: state)
+            if isWide {
+                HStack(spacing: 0) {
+                    board
+                        .padding(.top, EvalBar.height)
+                        .overlay(alignment: .top) {
+                            evalBar
+                        }
+                        .layoutPriority(1)
+                    VStack(spacing: 0) {
+                        columnTitle
+                        playerBar(topSide, position: state.position, moves: moves)
+                        graph(classifications)
+                            .frame(height: 120)
+                            .padding(.horizontal)
+                            .padding(.bottom, 12)
+                        moveList(classifications)
+                            .padding(.horizontal)
+                        playerBar(topSide.opponent, position: state.position, moves: moves)
+                        MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications, showsStrip: false)
+                            .overlay {
+                                status
+                                    .animation(.snappy, value: viewedPly == nil)
+                            }
+                            .padding([.horizontal, .bottom])
+                    }
+                    .frame(minWidth: WideLayout.sideColumnMinWidth)
                 }
-                MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications)
-                    .padding()
+            } else {
+                VStack(spacing: 0) {
+                    playerBar(topSide, position: state.position, moves: moves)
+                    evalBar
+                    board
+                        .layoutPriority(1)
+                    playerBar(topSide.opponent, position: state.position, moves: moves)
+                    graph(classifications)
+                        .frame(minHeight: 80, maxHeight: 120)
+                        .padding([.horizontal, .top])
+                        .overlay(alignment: .bottom) {
+                            statusOverlay
+                        }
+                    MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications)
+                        .padding()
+                }
             }
         }
+    }
+
+    private func graph(_ classifications: [MoveClassification?]) -> some View {
+        let evaluations = evaluations(in: feed.game)
+        return EvaluationGraph(
+            points: evaluations,
+            count: evaluations.count,
+            classifications: classifications,
+            marker: currentPly,
+            cornerRadius: 18
+        ) { target in
+            plySelection.wrappedValue = target
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(.separator)
+        }
+    }
+
+    private func moveList(_ classifications: [MoveClassification?]) -> some View {
+        MoveList(
+            moves: feed.game.plies.map(\.san),
+            result: feed.snapshot.result,
+            classifications: classifications,
+            current: currentPly
+        ) { target in
+            plySelection.wrappedValue = target
+        }
+        .listStyle(.plain)
+        .clipShape(.rect(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(.separator)
+        }
+    }
+
+    private var statusOverlay: some View {
+        status
+            .padding(.bottom, 8)
+            .animation(.snappy, value: viewedPly == nil)
     }
 
     private func evaluations(in game: Game) -> [Double] {
