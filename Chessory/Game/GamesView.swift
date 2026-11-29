@@ -8,6 +8,7 @@ struct GamesView: View {
     @Environment(FriendSharing.self) private var sharing
     @Query(sort: \SavedGame.date, order: .reverse) private var games: [SavedGame]
     @State private var scope = GamesScope.mine
+    @State private var isImportPresented = false
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,15 @@ struct GamesView: View {
             .navigationDestination(for: LiveSnapshot.self) { snapshot in
                 LiveGameView(snapshot: snapshot)
             }
+            .sheet(isPresented: $isImportPresented) {
+                PGNImportSheet()
+            }
+        }
+    }
+
+    private var importButton: some View {
+        Button("Import PGN", systemImage: "square.and.arrow.down") {
+            isImportPresented = true
         }
     }
 
@@ -47,6 +57,9 @@ struct GamesView: View {
             ForEach(games) { game in
                 NavigationLink(value: game) {
                     SavedGameRow(game: game)
+                }
+                .contextMenu {
+                    importButton
                 }
             }
             .onDelete { offsets in
@@ -66,6 +79,9 @@ struct GamesView: View {
                     systemImage: "clock.arrow.circlepath",
                     description: Text("Finished games will appear here.")
                 )
+                .contextMenu {
+                    importButton
+                }
             }
         }
     }
