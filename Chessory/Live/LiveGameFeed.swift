@@ -5,14 +5,15 @@ import Observation
 
 @Observable
 final class LiveGameFeed {
-    private static let reviewAttempts = 12
+    private static let firstReviewDelay = Duration.seconds(5)
 
     private(set) var snapshot: LiveSnapshot
     private(set) var game: Game
     private(set) var isClosed = false
     private(set) var isStale: Bool
     private(set) var finishedGame: SavedGame?
-    @ObservationIgnored private var reviewAttemptsLeft = LiveGameFeed.reviewAttempts
+    @ObservationIgnored private var reviewDelay = LiveGameFeed.firstReviewDelay
+    @ObservationIgnored private var nextReviewCheck = ContinuousClock.now
 
     init(snapshot: LiveSnapshot) {
         self.snapshot = snapshot
@@ -38,9 +39,10 @@ final class LiveGameFeed {
                 apply(latest)
             }
             isStale = !isOver && snapshot.isStale(at: .now)
-            if isOver, !snapshot.isIdle, finishedGame == nil, reviewAttemptsLeft > 0 {
-                reviewAttemptsLeft -= 1
+            if isOver, !snapshot.isIdle, finishedGame == nil, ContinuousClock.now >= nextReviewCheck {
                 finishedGame = await fetchFinishedGame()
+                nextReviewCheck = ContinuousClock.now + reviewDelay
+                reviewDelay = min(reviewDelay * 2, .seconds(60))
             }
             try? await Task.sleep(for: .seconds(isLive ? 2 : 5))
         }
@@ -52,10 +54,11 @@ final class LiveGameFeed {
             return
         }
         if latest.gameID != snapshot.gameID {
-            isClosed = false
             finishedGame = nil
-            reviewAttemptsLeft = Self.reviewAttempts
+            reviewDelay = Self.firstReviewDelay
+            nextReviewCheck = ContinuousClock.now
         }
+        isClosed = false
         if latest.moves != snapshot.moves {
             game = Game(san: latest.moves)
         }

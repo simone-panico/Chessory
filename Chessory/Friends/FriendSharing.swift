@@ -188,8 +188,11 @@ final class FriendSharing {
     }
 
     func refreshLiveGames() async {
-        guard let loaded = try? await fetchLiveGames() else { return }
-        liveGames = loaded
+        if let loaded = try? await fetchLiveGames() {
+            liveGames = loaded
+        } else {
+            liveGames.removeAll { !$0.isLive(at: .now) }
+        }
     }
 
     private func fetchLiveGames() async throws -> [LiveSnapshot] {
