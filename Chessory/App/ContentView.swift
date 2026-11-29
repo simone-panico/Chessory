@@ -11,30 +11,21 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var games: [SavedGame]
     @AppStorage(SettingsKey.boardTheme) private var boardTheme = BoardTheme.brown
+    @AppStorage(SettingsKey.shareGames) private var sharesGames = true
     @AppStorage(SettingsKey.shareLiveGames) private var sharesLiveGames = true
     @State private var live = LiveBroadcast()
     @State private var watchedGame: LiveSnapshot?
     @State private var gameSelection: GameSelection?
     @State private var tabBar = TabBarVisibility()
     @State private var tab = AppTab.play
-    @State private var gamesTaps = 0
-    @State private var isImportPresented = false
-
-    private var selection: Binding<AppTab> {
-        Binding {
-            tab
-        } set: { selected in
-            gamesTaps = selected == .games ? gamesTaps + 1 : 0
-            if gamesTaps == 10 {
-                gamesTaps = 0
-                isImportPresented = true
-            }
-            tab = selected
-        }
-    }
 
     private var syncKey: SyncKey {
-        SyncKey(isActive: scenePhase == .active, status: sharing.status, games: games.map { "\($0.id) \($0.hasReview)" })
+        SyncKey(
+            isActive: scenePhase == .active,
+            status: sharing.status,
+            isEnabled: sharesGames,
+            games: games.map { "\($0.id) \($0.hasReview)" }
+        )
     }
 
     private var liveKey: LiveKey {
@@ -53,7 +44,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        TabView(selection: selection) {
+        TabView(selection: $tab) {
             Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
                 PlayView()
             }
@@ -86,15 +77,15 @@ struct ContentView: View {
         }
         .environment(\.boardTheme, boardTheme)
         .environment(tabBar)
-        .sheet(isPresented: $isImportPresented) {
-            PGNImportSheet()
-        }
         .task {
             sharing.signIn()
         }
         .task(id: syncKey) {
-            if scenePhase == .active {
+            guard scenePhase == .active else { return }
+            if sharesGames {
                 await sharing.sync(games)
+            } else {
+                await sharing.unpublishAll()
             }
         }
         .task(id: LiveRefreshKey(isActive: scenePhase == .active, status: sharing.status)) {
@@ -142,6 +133,7 @@ private enum AppTab {
 private struct SyncKey: Equatable {
     let isActive: Bool
     let status: FriendSharing.Status
+    let isEnabled: Bool
     let games: [String]
 }
 

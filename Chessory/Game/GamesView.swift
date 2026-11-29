@@ -11,6 +11,7 @@ struct GamesView: View {
     @Binding var selection: GameSelection?
     @State private var scope: GamesScope
     @State private var isListVisible: Bool
+    @State private var isImportPresented = false
 
     private let listWidth: CGFloat = 320
 
@@ -54,6 +55,15 @@ struct GamesView: View {
             if selection?.isLive == true {
                 scope = .friends
             }
+        }
+        .sheet(isPresented: $isImportPresented) {
+            PGNImportSheet()
+        }
+    }
+
+    private var importButton: some View {
+        Button("Import PGN", systemImage: "square.and.arrow.down") {
+            isImportPresented = true
         }
     }
 
@@ -138,6 +148,7 @@ struct GamesView: View {
                 .tag(GameSelection.game(game))
                 .contextMenu {
                     ShareLink("Share PGN", item: game.pgn)
+                    importButton
                     Button("Delete", systemImage: "trash", role: .destructive) {
                         delete(game)
                     }
@@ -156,6 +167,9 @@ struct GamesView: View {
                     systemImage: "clock.arrow.circlepath",
                     description: Text("Finished games will appear here.")
                 )
+                .contextMenu {
+                    importButton
+                }
             }
         }
     }

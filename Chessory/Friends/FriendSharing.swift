@@ -27,6 +27,10 @@ final class FriendSharing {
         CKContainer.default().publicCloudDatabase
     }
 
+    private var sharesGames: Bool {
+        UserDefaults.standard.object(forKey: SettingsKey.shareGames) as? Bool ?? true
+    }
+
     private var pendingDeletions: Set<UUID> {
         get { Self.storedIDs(forKey: Self.pendingDeletionsKey) }
         set { Self.store(newValue, forKey: Self.pendingDeletionsKey) }
@@ -76,7 +80,7 @@ final class FriendSharing {
 
     func sync(_ games: [SavedGame]) async {
         await deletePending()
-        guard status == .signedIn, !games.isEmpty else { return }
+        guard status == .signedIn, sharesGames, !games.isEmpty else { return }
         if publishedReviewVersions == nil {
             publishedReviewVersions = try? await loadPublishedReviewVersions()
         }
@@ -106,6 +110,18 @@ final class FriendSharing {
         }
         republishing = upload
         await upload.value
+    }
+
+    func unpublishAll() async {
+        await deletePending()
+        guard status == .signedIn else { return }
+        if publishedReviewVersions == nil {
+            publishedReviewVersions = try? await loadPublishedReviewVersions()
+        }
+        guard let published = publishedReviewVersions, !published.isEmpty else { return }
+        pendingDeletions.formUnion(published.keys)
+        publishedReviewVersions = [:]
+        await deletePending()
     }
 
     func unpublish(_ id: UUID) async {
