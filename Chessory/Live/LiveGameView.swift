@@ -7,6 +7,7 @@ struct LiveGameView: View {
     @State private var analysis = EngineAnalysis()
     @State private var viewedPly: Int?
     @State private var isFlipped = false
+    @AppStorage("liveBestMoveArrow") private var showsBestMove = true
 
     private struct AnalysisKey: Equatable {
         let state: GameState
@@ -26,6 +27,7 @@ struct LiveGameView: View {
     private var subtitle: String {
         let snapshot = feed.snapshot
         guard !snapshot.isIdle else { return "" }
+        if feed.isOver { return ending }
         return ["Move \(snapshot.moveNumber)", snapshot.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -47,9 +49,8 @@ struct LiveGameView: View {
         let ply = currentPly
         let current = ply == 0 ? nil : game.plies[ply - 1]
         let state = current?.state ?? game.start
-        let classifications = MoveClassifier.classifications(in: game, line: analysis.line(at:))
-        let badge = ply == 0 ? nil : classifications[ply - 1]
-        content(state, lastMove: current?.move, badge: badge, classifications: classifications)
+        let moves = MoveClassifier.reviewedMoves(in: game, line: analysis.line(at:))
+        content(state, lastMove: current?.move, moves: moves)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
@@ -58,6 +59,10 @@ struct LiveGameView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     header
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Toggle("Best move", systemImage: "arrow.up.right", isOn: $showsBestMove)
+                        .toggleStyle(.button)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Flip board", systemImage: "arrow.up.arrow.down") {
@@ -72,8 +77,7 @@ struct LiveGameView: View {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled, !feed.snapshot.isIdle else { return }
                 await analysis.analyze(state)
-                let positions = [game.start] + game.plies.map(\.state)
-                for position in positions.reversed() where !position.legalMoves.isEmpty {
+                for position in game.positions.reversed() where !position.legalMoves.isEmpty {
                     guard !Task.isCancelled else { return }
                     await analysis.analyze(position)
                 }
@@ -97,7 +101,7 @@ struct LiveGameView: View {
     }
 
     @ViewBuilder
-    private func content(_ state: GameState, lastMove: Move?, badge: MoveClassification?, classifications: [MoveClassification?]) -> some View {
+    private func content(_ state: GameState, lastMove: Move?, moves: [GameReview.Move?]) -> some View {
         if feed.snapshot.isIdle {
             ContentUnavailableView(
                 "No live game",
@@ -106,28 +110,63 @@ struct LiveGameView: View {
             )
         } else {
             let topSide: PieceColor = isFlipped ? .white : .black
+            let evaluations = evaluations(in: feed.game)
+            let classifications = moves.map { $0?.classification }
+            let badge = currentPly == 0 ? nil : classifications[currentPly - 1]
             VStack(spacing: 0) {
-                playerBar(topSide, position: state.position)
+                playerBar(topSide, position: state.position, moves: moves)
                 EvalBar(score: analysis.line(at: state)?.score, state: state)
                 Color.clear
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
-                        BoardView(state: state, lastMove: lastMove, badge: badge, isFlipped: isFlipped)
-                            .equatable()
+                        BoardView(
+                            state: state,
+                            lastMove: lastMove,
+                            arrow: showsBestMove ? analysis.line(at: state)?.bestMove : nil,
+                            badge: badge,
+                            isFlipped: isFlipped
+                        )
+                        .equatable()
                     }
-                playerBar(topSide.opponent, position: state.position)
-                Spacer(minLength: 0)
-                VStack(spacing: 12) {
-                    status
-                    MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications)
+                    .layoutPriority(1)
+                playerBar(topSide.opponent, position: state.position, moves: moves)
+                EvaluationGraph(
+                    points: evaluations,
+                    count: evaluations.count,
+                    classifications: classifications,
+                    marker: currentPly,
+                    cornerRadius: 18
+                ) { target in
+                    plySelection.wrappedValue = target
                 }
-                .padding()
-                .animation(.snappy, value: viewedPly == nil)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(.separator)
+                }
+                .frame(maxHeight: 120)
+                .padding([.horizontal, .top])
+                .overlay(alignment: .bottom) {
+                    status
+                        .padding(.bottom, 8)
+                        .animation(.snappy, value: viewedPly == nil)
+                }
+                MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications)
+                    .padding()
             }
         }
     }
 
-    private func playerBar(_ side: PieceColor, position: Position) -> some View {
+    private func evaluations(in game: Game) -> [Double] {
+        var last = 0.5
+        return game.positions.map { state in
+            if let points = analysis.line(at: state)?.score.expectedPoints ?? (state.legalMoves.isEmpty ? state.result.points(for: .white) : nil) {
+                last = points
+            }
+            return last
+        }
+    }
+
+    private func playerBar(_ side: PieceColor, position: Position, moves: [GameReview.Move?]) -> some View {
         let snapshot = feed.snapshot
         let isRunning = feed.isLive && snapshot.running == side
         return PlayerBar(
@@ -135,6 +174,7 @@ struct LiveGameView: View {
             players: snapshot.players,
             position: position,
             isRunning: isRunning,
+            accuracy: GameReview.accuracy(of: side, in: moves),
             remaining: snapshot.timeControl == nil ? nil : { date in
                 snapshot.remaining(for: side, at: isRunning ? date : snapshot.updatedAt)
             }
@@ -144,18 +184,13 @@ struct LiveGameView: View {
     @ViewBuilder
     private var status: some View {
         if feed.isOver {
-            VStack(spacing: 12) {
-                statusLabel(ending, systemImage: "flag.checkered", color: .primary)
-                if let game = feed.finishedGame {
-                    NavigationLink(value: game) {
-                        Label("Open review", systemImage: "chart.bar.doc.horizontal")
-                            .fontWeight(.semibold)
-                            .frame(height: 22)
-                            .padding(.horizontal, 12)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.large)
+            if let game = feed.finishedGame {
+                NavigationLink(value: game) {
+                    Label("Open review", systemImage: "chart.bar.doc.horizontal")
+                        .font(.subheadline.weight(.semibold))
                 }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
             }
         } else if viewedPly != nil {
             Button {
@@ -168,7 +203,12 @@ struct LiveGameView: View {
             .buttonBorderShape(.capsule)
             .transition(.scale(scale: 0.8).combined(with: .opacity))
         } else if feed.isStale {
-            statusLabel("Connection lost", systemImage: "wifi.exclamationmark", color: .orange)
+            Label("Connection lost", systemImage: "wifi.exclamationmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassEffect()
         }
     }
 
@@ -188,13 +228,10 @@ struct LiveGameView: View {
         }
         return "\(players.name(of: winner.opponent)) resigned, \(name) wins"
     }
+}
 
-    private func statusLabel(_ text: String, systemImage: String, color: Color) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .glassEffect()
+private extension Game {
+    var positions: [GameState] {
+        [start] + plies.map(\.state)
     }
 }

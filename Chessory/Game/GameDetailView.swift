@@ -219,8 +219,8 @@ struct GameDetailView: View {
 
     private func classifications(in line: Game) -> [MoveClassification?] {
         let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        let known = (0 ..< reviewed).map { review?.moves[$0].classification }
-        return MoveClassifier.classifications(in: line, known: known) { analysis?.line(at: $0) }
+        let known = (0 ..< reviewed).map { review?.moves[$0] }
+        return MoveClassifier.reviewedMoves(in: line, known: known) { analysis?.line(at: $0) }.map { $0?.classification }
     }
 
     private func play(_ move: Move, replay: Game) {

@@ -7,6 +7,7 @@ struct PlayerBar: View {
     let players: GamePlayers
     let position: Position
     var isRunning = false
+    var accuracy: Double?
     var remaining: ((Date) -> Duration)?
 
     var body: some View {
@@ -19,9 +20,23 @@ struct PlayerBar: View {
                     .frame(width: 36, height: 36)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(players.name(of: side))
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(players.name(of: side))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    if let accuracy {
+                        Label(accuracy.formatted(GameReview.accuracyFormat), systemImage: "scope")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color(.tertiarySystemFill), in: .capsule)
+                            .fixedSize()
+                            .contentTransition(.numericText(value: accuracy))
+                            .animation(.snappy, value: accuracy)
+                    }
+                }
                 material(in: position)
             }
             Spacer(minLength: 8)

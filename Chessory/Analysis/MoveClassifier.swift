@@ -3,17 +3,18 @@ import ChessRules
 import StockfishEngine
 
 enum MoveClassifier {
-    static func classifications(in game: Game, known: [MoveClassification?] = [], line: (GameState) -> EngineLine?) -> [MoveClassification?] {
-        var classifications = known + Array(repeating: nil, count: game.plies.count - known.count)
+    static func reviewedMoves(in game: Game, known: [GameReview.Move?] = [], line: (GameState) -> EngineLine?) -> [GameReview.Move?] {
+        var moves = known + Array(repeating: nil, count: game.plies.count - known.count)
         for index in known.count ..< game.plies.count {
             let played = game.plies[index]
             guard let before = line(index == 0 ? game.start : game.plies[index - 1].state) else { continue }
             let after = line(played.state)
             guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { continue }
-            let previous = index > 0 ? classifications[index - 1] : nil
-            classifications[index] = classify(played, before: before, after: after, previous: previous).classification
+            let previous = index > 0 ? moves[index - 1]?.classification : nil
+            let (classification, loss) = classify(played, before: before, after: after, previous: previous)
+            moves[index] = GameReview.Move(classification: classification, loss: loss)
         }
-        return classifications
+        return moves
     }
 
     static func classify(_ ply: Game.Ply, before: EngineLine, after: EngineLine?, previous: MoveClassification?) -> (classification: MoveClassification, loss: Double) {
