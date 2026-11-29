@@ -83,7 +83,7 @@ struct FullScreenClockView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 32) {
+        HStack(spacing: 12) {
             Button("Close", systemImage: "xmark") {
                 dismiss()
             }
@@ -99,10 +99,10 @@ struct FullScreenClockView: View {
                 }
             }
         }
-        .labelStyle(.iconOnly)
+        .labelStyle(ControlLabelStyle())
         .font(.title2)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
         .glassEffect(.regular.interactive())
     }
 
@@ -138,6 +138,14 @@ struct FullScreenClockView: View {
             return recorder.clockSettings.isAutomatic ? "Starts with White's move" : "Tap to start"
         }
         return recorder.isBoardMissing ? "Board disconnected" : nil
+    }
+}
+
+private struct ControlLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.icon
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
     }
 }
 

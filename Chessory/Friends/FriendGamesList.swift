@@ -2,16 +2,24 @@ import SwiftUI
 
 struct FriendGamesList: View {
     @Environment(FriendSharing.self) private var sharing
+    @Binding var selection: GameSelection?
     @State private var games: [FriendGame] = []
     @State private var state = LoadState.loading
+    @State private var isSlow = false
+
+    private var isWaiting: Bool {
+        if sharing.status == .signingIn { return true }
+        if case .loading = state { return true }
+        return false
+    }
 
     var body: some View {
         let liveGames = sharing.liveGames
-        List {
+        List(selection: $selection) {
             if !liveGames.isEmpty {
                 Section("Live now") {
                     ForEach(liveGames) { snapshot in
-                        NavigationLink(value: snapshot) {
+                        NavigationLink(value: GameSelection.live(snapshot)) {
                             LiveGameRow(snapshot: snapshot)
                         }
                     }
@@ -19,8 +27,11 @@ struct FriendGamesList: View {
             }
             Section {
                 ForEach(games) { friendGame in
-                    NavigationLink(value: friendGame.game) {
+                    NavigationLink(value: GameSelection.game(friendGame.game)) {
                         SavedGameRow(game: friendGame.game, playerName: friendGame.playerName)
+                    }
+                    .contextMenu {
+                        ShareLink("Share PGN", item: friendGame.game.pgn)
                     }
                 }
             }
@@ -33,6 +44,12 @@ struct FriendGamesList: View {
         .task(id: sharing.status) {
             await sharing.refreshLiveGames()
             await load()
+        }
+        .task(id: isWaiting) {
+            isSlow = false
+            guard isWaiting else { return }
+            try? await Task.sleep(for: .seconds(10))
+            isSlow = !Task.isCancelled
         }
         .refreshable {
             await load()
@@ -50,7 +67,15 @@ struct FriendGamesList: View {
                 description: Text("Sign in to Game Center in Settings to see your friends' games.")
             )
         case (.signingIn, _), (_, .loading):
-            ProgressView()
+            if isSlow {
+                ContentUnavailableView(
+                    "Game Center isn't responding",
+                    systemImage: "wifi.exclamationmark",
+                    description: Text("Check your connection and your Game Center sign in, then try again later.")
+                )
+            } else {
+                ProgressView()
+            }
         case (_, .accessDenied):
             ContentUnavailableView(
                 "No access to friends",

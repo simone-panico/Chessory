@@ -3,16 +3,8 @@ import ChessRules
 import SwiftUI
 
 struct GamePlayersSheet: View {
-    private struct Editing: Identifiable {
-        let side: PieceColor
-
-        var id: PieceColor { side }
-    }
-
     let game: SavedGame
     @Environment(FriendSharing.self) private var sharing
-    @Environment(\.dismiss) private var dismiss
-    @State private var editing: Editing?
 
     var body: some View {
         NavigationStack {
@@ -27,22 +19,14 @@ struct GamePlayersSheet: View {
             }
             .padding()
             .frame(maxHeight: .infinity)
-            .toolbar {
-                Button(role: .close) {
-                    dismiss()
-                }
-            }
+            .navigationTitle("Players")
+            .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.height(220)])
-        .sheet(item: $editing) { editing in
-            PlayerPicker(selection: binding(editing.side), excluded: game.players[editing.side.opponent])
-        }
     }
 
     private func slot(_ side: PieceColor) -> some View {
-        PlayerSlot(player: game.players[side], size: 56, side: side) {
-            editing = Editing(side: side)
-        }
+        PlayerSlot(player: binding(side), excluded: game.players[side.opponent], size: 56, side: side)
     }
 
     private func binding(_ side: PieceColor) -> Binding<Player?> {

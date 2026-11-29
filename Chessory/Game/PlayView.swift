@@ -10,6 +10,7 @@ struct PlayView: View {
     @State private var isShowingClock = false
     @State private var isConfirmingEnd = false
     @State private var isOutOfSync = false
+    @State private var isWide = false
     @AppStorage(SettingsKey.isBoardFlipped) private var isBoardFlipped = false
     @AppStorage(SettingsKey.playPane) private var pane = GamePane.board
 
@@ -73,14 +74,16 @@ struct PlayView: View {
             ToolbarItem(placement: .topBarLeading) {
                 ShareLink("Share PGN", item: recorder.pgn)
             }
-            ToolbarItem(placement: .principal) {
-                Picker("View", selection: $pane) {
-                    ForEach(GamePane.allCases) { pane in
-                        Text(pane.title).tag(pane)
+            if !isWide {
+                ToolbarItem(placement: .principal) {
+                    Picker("View", selection: $pane) {
+                        ForEach(GamePane.allCases) { pane in
+                            Text(pane.title).tag(pane)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .frame(width: 200)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 200)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 ConnectionButton {
@@ -97,21 +100,43 @@ struct PlayView: View {
 
     private var gameScreen: some View {
         let topSide: PieceColor = isBoardFlipped ? .white : .black
-        return VStack(spacing: 0) {
-            playerBar(topSide)
-            Color.clear
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    center
+        return Group {
+            if isWide {
+                HStack(spacing: 0) {
+                    square(board)
+                        .layoutPriority(1)
+                    VStack(spacing: 0) {
+                        playerBar(topSide)
+                        moves
+                            .frame(maxHeight: .infinity)
+                        playerBar(topSide.opponent)
+                        controls
+                            .padding(.vertical, 12)
+                    }
                 }
-                .overlay(alignment: .bottom) {
-                    notice
+            } else {
+                VStack(spacing: 0) {
+                    playerBar(topSide)
+                    square(center)
+                    playerBar(topSide.opponent)
+                    Spacer(minLength: 0)
+                    controls
+                        .padding(.bottom, 12)
                 }
-            playerBar(topSide.opponent)
-            Spacer(minLength: 0)
-            controls
-                .padding(.bottom, 12)
+            }
         }
+        .detectsWideLayout($isWide)
+    }
+
+    private func square(_ content: some View) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                content
+            }
+            .overlay(alignment: .bottom) {
+                notice
+            }
     }
 
     private func playerBar(_ side: PieceColor) -> some View {
@@ -130,21 +155,30 @@ struct PlayView: View {
     private var center: some View {
         switch pane {
         case .board:
-            BoardView(
-                state: recorder.game.state,
-                lastMove: recorder.game.plies.last?.move,
-                isFlipped: isBoardFlipped
-            )
-            .equatable()
+            board
         case .moves:
-            if recorder.sanMoves.isEmpty {
-                Text("Moves played on the board appear here.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
-                    .listStyle(.plain)
-            }
+            moves
+        }
+    }
+
+    private var board: some View {
+        BoardView(
+            state: recorder.game.state,
+            lastMove: recorder.game.plies.last?.move,
+            isFlipped: isBoardFlipped
+        )
+        .equatable()
+    }
+
+    @ViewBuilder
+    private var moves: some View {
+        if recorder.sanMoves.isEmpty {
+            Text("Moves played on the board appear here.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            MoveList(moves: recorder.sanMoves, clocks: recorder.clocks, result: recorder.result)
+                .listStyle(.plain)
         }
     }
 

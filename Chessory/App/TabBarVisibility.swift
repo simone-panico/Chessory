@@ -25,11 +25,12 @@ extension View {
 
 private struct TabBarHider: ViewModifier {
     @Environment(TabBarVisibility.self) private var visibility: TabBarVisibility?
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
         content
-            .toolbarVisibility(.hidden, for: .tabBar)
+            .toolbarVisibility(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
             .onAppear {
                 visibility?.hide(for: id)
             }

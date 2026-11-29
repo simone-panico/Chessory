@@ -107,6 +107,8 @@ struct GameReportView: View {
                 .foregroundStyle(classification.color)
                 .frame(width: 44, height: 32)
                 .contentShape(.rect)
+                .contentShape(.hoverEffect, .rect(cornerRadius: 8))
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .disabled(review.count(of: classification, by: side) == 0)

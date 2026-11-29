@@ -51,12 +51,10 @@ struct PlayerPicker: View {
                     }
                 }
             }
-            .toolbar {
-                Button(role: .close) {
-                    dismiss()
-                }
-            }
+            .navigationTitle("Choose player")
+            .navigationBarTitleDisplayMode(.inline)
         }
+        .frame(minWidth: 320, minHeight: 360)
         .presentationDetents([.medium, .large])
         .task(id: sharing.status) {
             await load()
