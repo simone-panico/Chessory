@@ -190,6 +190,7 @@ struct GameDetailView: View {
                         }
                         .padding([.horizontal, .bottom])
                     }
+                    .frame(minWidth: WideLayout.sideColumnMinWidth)
                 }
             } else {
                 VStack(spacing: 0) {

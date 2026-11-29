@@ -113,6 +113,7 @@ struct PlayView: View {
                         controls
                             .padding(.vertical, 12)
                     }
+                    .frame(minWidth: WideLayout.sideColumnMinWidth)
                 }
             } else {
                 VStack(spacing: 0) {

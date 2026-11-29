@@ -68,7 +68,9 @@ struct ContentView: View {
             LiveAccessory(games: sharing.liveGames) { game in
                 if sizeClass == .regular {
                     tab = .games
-                    gameSelection = .live(game)
+                    Task {
+                        gameSelection = .live(game)
+                    }
                 } else {
                     watchedGame = game
                 }

@@ -148,6 +148,7 @@ struct LiveGameView: View {
                         MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications, showsStrip: false)
                             .padding([.horizontal, .bottom])
                     }
+                    .frame(minWidth: WideLayout.sideColumnMinWidth)
                 }
             } else {
                 VStack(spacing: 0) {

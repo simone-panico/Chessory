@@ -49,6 +49,7 @@ struct GamesView: View {
                     }
             }
         }
+        .ignoresSafeArea(edges: .top)
         .onChange(of: selection) { _, selection in
             columnVisibility = selection == nil ? .all : .detailOnly
             if selection?.isLive == true {
