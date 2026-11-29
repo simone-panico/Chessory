@@ -9,7 +9,7 @@ struct GameDetailView: View {
     }
 
     let game: SavedGame
-    @AppStorage("reviewInfoPage") private var selectedPage = InfoPage.graph
+    @AppStorage(SettingsKey.reviewInfoPage) private var selectedPage = InfoPage.graph
     @State private var replay: Game?
     @State private var review: GameReview?
     @State private var reviewer: GameReviewer?
@@ -60,7 +60,7 @@ struct GameDetailView: View {
     }
 
     private var subtitle: String {
-        let date = game.date.formatted(.dateTime.day().month().year().hour().minute())
+        let date = game.date.formatted(.gameDate)
         return [game.isImported ? "Imported" : nil, date, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -316,9 +316,7 @@ struct GameDetailView: View {
 
     private func accuracy(of side: PieceColor, in review: GameReview) -> some View {
         HStack(spacing: 6) {
-            Image(Piece(color: side, kind: .king).assetName)
-                .resizable()
-                .frame(width: 22, height: 22)
+            KingIcon(side: side)
             Text(review.accuracy(of: side).map { $0.formatted(GameReview.accuracyFormat) } ?? "")
                 .font(.title3.weight(.semibold))
                 .fontDesign(.rounded)
@@ -375,9 +373,7 @@ struct GameDetailView: View {
     private func clock(_ side: PieceColor, isActive: Bool, showsName: Bool) -> some View {
         let remaining = remaining(for: side)
         return HStack(spacing: 8) {
-            Image(Piece(color: side, kind: .king).assetName)
-                .resizable()
-                .frame(width: 28, height: 28)
+            KingIcon(side: side, size: 28)
             if showsName {
                 Text(side.name)
                     .font(.subheadline.weight(.semibold))

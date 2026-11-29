@@ -14,9 +14,7 @@ struct PlayerBar: View {
             if let player = players[side] {
                 PlayerAvatar(player: player, size: 36, side: side)
             } else {
-                Image(Piece(color: side, kind: .king).assetName)
-                    .resizable()
-                    .frame(width: 36, height: 36)
+                KingIcon(side: side, size: 36)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(players.name(of: side))

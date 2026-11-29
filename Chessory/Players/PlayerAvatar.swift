@@ -14,9 +14,7 @@ struct PlayerAvatar: View {
             .clipShape(.circle)
             .overlay(alignment: .bottomTrailing) {
                 if let side {
-                    Image(Piece(color: side, kind: .king).assetName)
-                        .resizable()
-                        .frame(width: size * 0.5, height: size * 0.5)
+                    KingIcon(side: side, size: size * 0.5)
                         .offset(x: size * 0.12, y: size * 0.12)
                 }
             }

@@ -93,17 +93,16 @@ private struct Builder {
 
 private extension PGNTags {
     init(_ pairs: [String: String]) {
-        self.init(
-            event: pairs["Event"] ?? "?",
-            site: pairs["Site"] ?? "?",
-            date: pairs["Date"] ?? "????.??.??",
-            time: pairs["Time"],
-            round: pairs["Round"] ?? "-",
-            white: pairs["White"] ?? "?",
-            black: pairs["Black"] ?? "?",
-            timeControl: pairs["TimeControl"],
-            termination: pairs["Termination"]
-        )
+        self.init()
+        event = pairs["Event"] ?? event
+        site = pairs["Site"] ?? site
+        date = pairs["Date"] ?? date
+        time = pairs["Time"]
+        round = pairs["Round"] ?? round
+        white = pairs["White"] ?? white
+        black = pairs["Black"] ?? black
+        timeControl = pairs["TimeControl"]
+        termination = pairs["Termination"]
     }
 }
 

@@ -86,8 +86,6 @@ struct SavedGameRow: View {
     let game: SavedGame
     var playerName: String?
 
-    private static let dateFormat = Date.FormatStyle.dateTime.day().month().year().hour().minute()
-
     var body: some View {
         let players = game.players
         HStack(spacing: 10) {
@@ -108,7 +106,7 @@ struct SavedGameRow: View {
                             .background(.quaternary, in: .capsule)
                     }
                 }
-                Text(game.date, format: Self.dateFormat)
+                Text(game.date, format: .gameDate)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

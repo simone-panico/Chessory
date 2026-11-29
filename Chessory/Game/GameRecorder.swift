@@ -28,8 +28,6 @@ final class GameRecorder {
         let since: ContinuousClock.Instant
     }
 
-    private static let automaticClockKey = "automaticClock"
-    private static let switchDelayKey = "automaticClockDelay"
 
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
@@ -41,12 +39,12 @@ final class GameRecorder {
     private(set) var lastGameID: UUID?
     var isAutomaticClock: Bool {
         didSet {
-            UserDefaults.standard.set(isAutomaticClock, forKey: Self.automaticClockKey)
+            UserDefaults.standard.set(isAutomaticClock, forKey: SettingsKey.automaticClock)
         }
     }
     var switchDelayMilliseconds: Int {
         didSet {
-            UserDefaults.standard.set(switchDelayMilliseconds, forKey: Self.switchDelayKey)
+            UserDefaults.standard.set(switchDelayMilliseconds, forKey: SettingsKey.automaticClockDelay)
         }
     }
     @ObservationIgnored private var id = UUID()
@@ -57,8 +55,8 @@ final class GameRecorder {
     private var ending: Ending?
 
     init() {
-        isAutomaticClock = UserDefaults.standard.bool(forKey: Self.automaticClockKey)
-        switchDelayMilliseconds = UserDefaults.standard.object(forKey: Self.switchDelayKey) as? Int ?? 150
+        isAutomaticClock = UserDefaults.standard.bool(forKey: SettingsKey.automaticClock)
+        switchDelayMilliseconds = UserDefaults.standard.object(forKey: SettingsKey.automaticClockDelay) as? Int ?? 150
         stamp()
     }
 

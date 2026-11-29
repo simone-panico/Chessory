@@ -10,8 +10,8 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query private var games: [SavedGame]
     @State private var sounds = ClockSoundPlayer()
-    @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
-    @AppStorage("clickSound") private var clickSound = ClickSound.tactile
+    @AppStorage(SettingsKey.boardTheme) private var boardTheme = BoardTheme.brown
+    @AppStorage(SettingsKey.clickSound) private var clickSound = ClickSound.tactile
     @State private var tab = AppTab.play
     @State private var gamesTaps = 0
     @State private var isImportPresented = false

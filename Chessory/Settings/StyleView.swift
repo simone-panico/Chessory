@@ -2,7 +2,7 @@ import ChessRules
 import SwiftUI
 
 struct StyleView: View {
-    @AppStorage("boardTheme") private var boardTheme = BoardTheme.brown
+    @AppStorage(SettingsKey.boardTheme) private var boardTheme = BoardTheme.brown
     private let preview = Game(san: ["e4", "e5", "Nf3"])
 
     var body: some View {

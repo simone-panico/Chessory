@@ -2,8 +2,7 @@ import ChessnutProtocol
 
 extension Position {
     func isAttacked(_ square: Square, by attacker: PieceColor) -> Bool {
-        let pawnRankStep = attacker == .white ? -1 : 1
-        return contains(Piece(color: attacker, kind: .pawn), on: square.neighbors([(-1, pawnRankStep), (1, pawnRankStep)]))
+        contains(Piece(color: attacker, kind: .pawn), on: pawnSquares(attacking: square, by: attacker))
             || contains(Piece(color: attacker, kind: .knight), on: square.neighbors(Offsets.knight))
             || contains(Piece(color: attacker, kind: .king), on: square.neighbors(Offsets.king))
             || isAttacked(square, by: attacker, kinds: [.rook, .queen], along: Offsets.orthogonal)
@@ -30,12 +29,15 @@ extension Position {
     }
 
     private func directAttackers(of square: Square, by attacker: PieceColor) -> [Square] {
-        let pawnRankStep = attacker == .white ? -1 : 1
-        return squares(of: Piece(color: attacker, kind: .pawn), among: square.neighbors([(-1, pawnRankStep), (1, pawnRankStep)]))
+        squares(of: Piece(color: attacker, kind: .pawn), among: pawnSquares(attacking: square, by: attacker))
             + squares(of: Piece(color: attacker, kind: .knight), among: square.neighbors(Offsets.knight))
             + squares(of: Piece(color: attacker, kind: .king), among: square.neighbors(Offsets.king))
             + sliders(of: attacker, kinds: [.rook, .queen], reaching: square, along: Offsets.orthogonal)
             + sliders(of: attacker, kinds: [.bishop, .queen], reaching: square, along: Offsets.diagonal)
+    }
+
+    private func pawnSquares(attacking square: Square, by attacker: PieceColor) -> [Square] {
+        square.neighbors(Offsets.pawnCaptures(rankStep: attacker == .white ? -1 : 1))
     }
 
     private func contains(_ piece: Piece, on squares: [Square]) -> Bool {

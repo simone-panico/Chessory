@@ -11,7 +11,7 @@ struct ClockFace: View {
     @State private var isPulsing = false
 
     private var isLowTime: Bool {
-        phase == .running(side) && remaining < .seconds(10)
+        phase == .running(side) && remaining < ChessClock.lowTimeThreshold
     }
 
     private var tint: Color {
@@ -43,7 +43,7 @@ struct ClockFace: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .foregroundStyle(remaining < .seconds(10) ? Color.red : Color.primary)
+                    .foregroundStyle(remaining < ChessClock.lowTimeThreshold ? Color.red : Color.primary)
                     .contentTransition(.identity)
                 Text(caption ?? "")
                     .font(isCompact ? .subheadline.weight(.medium) : .title3.weight(.medium))

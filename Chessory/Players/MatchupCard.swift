@@ -67,42 +67,19 @@ struct MatchupCard: View {
     }
 
     private func slot(_ seat: Seat) -> some View {
-        let player = recorder[keyPath: seat.player]
-        return Button {
+        PlayerSlot(player: recorder[keyPath: seat.player], size: avatarSize) {
             editing = seat
-        } label: {
-            VStack(spacing: 8) {
-                if let player {
-                    PlayerAvatar(player: player, size: avatarSize)
-                } else {
-                    Image(systemName: "person.crop.circle.badge.plus")
-                        .font(.system(size: 60))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.tint)
-                        .frame(width: avatarSize, height: avatarSize)
+        } footer: {
+            if recorder.isAutomaticClock {
+                Label {
+                    Text(seat.side.name)
+                } icon: {
+                    KingIcon(side: seat.side, size: 16)
                 }
-                if let player {
-                    Text(player.name)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                if recorder.isAutomaticClock {
-                    Label {
-                        Text(seat.side.name)
-                    } icon: {
-                        Image(Piece(color: seat.side, kind: .king).assetName)
-                            .resizable()
-                            .frame(width: 16, height: 16)
-                    }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
-                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
     }
 
     private func binding(_ seat: Seat) -> Binding<Player?> {

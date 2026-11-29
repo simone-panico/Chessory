@@ -87,9 +87,7 @@ struct GameReportView: View {
     @ViewBuilder
     private func icon(_ side: PieceColor, isWinner: Bool = false) -> some View {
         if players.isEmpty {
-            Image(Piece(color: side, kind: .king).assetName)
-                .resizable()
-                .frame(width: 22, height: 22)
+            KingIcon(side: side)
         } else {
             PlayerAvatar(player: players[side], size: 22, side: side, isWinner: isWinner)
         }

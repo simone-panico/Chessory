@@ -14,8 +14,8 @@ final class SavedGame {
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
-    private var reviewData: Data?
-    private(set) var playersData: Data?
+    var reviewData: Data?
+    var playersData: Data?
 
     init(id: UUID) {
         self.id = id

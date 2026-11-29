@@ -130,10 +130,11 @@ final class FriendSharing {
     }
 
     private func loadPublishedReviewVersions() async throws -> [UUID: Int] {
-        let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID == %@", GKLocalPlayer.local.gamePlayerID))
-        let records = try await fetchRecords(matching: query, desiredKeys: ["reviewVersion"])
+        let predicate = NSPredicate(format: "%K == %@", FriendGame.Field.playerID, GKLocalPlayer.local.gamePlayerID)
+        let query = CKQuery(recordType: FriendGame.recordType, predicate: predicate)
+        let records = try await fetchRecords(matching: query, desiredKeys: [FriendGame.Field.reviewVersion])
         return Dictionary(uniqueKeysWithValues: records.compactMap { record in
-            UUID(uuidString: record.recordID.recordName).map { ($0, record["reviewVersion"] as? Int ?? 0) }
+            UUID(uuidString: record.recordID.recordName).map { ($0, record[FriendGame.Field.reviewVersion] as? Int ?? 0) }
         })
     }
 
@@ -177,8 +178,8 @@ final class FriendSharing {
     func friendGames() async throws -> [FriendGame] {
         let ids = try await loadFriends().map(\.gamePlayerID)
         guard !ids.isEmpty else { return [] }
-        let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID IN %@", ids))
-        query.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "%K IN %@", FriendGame.Field.playerID, ids))
+        query.sortDescriptors = [NSSortDescriptor(key: FriendGame.Field.date, ascending: false)]
         return try await fetchRecords(matching: query, limit: 100).compactMap(FriendGame.init(record:))
     }
 }
