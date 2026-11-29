@@ -14,39 +14,44 @@ actor EngineService {
     private var foregroundSearches = 0
 
     func evaluate(_ state: GameState) {
-        guard (cache[state.fen]?.depth ?? 0) < Self.depth, !backlog.contains(state), !state.legalMoves.isEmpty else { return }
+        guard finishedLine(at: state) == nil, !backlog.contains(state), !state.legalMoves.isEmpty else { return }
         backlog.append(state)
         drain()
     }
 
     func line(at state: GameState, threads: Int) async -> EngineLine? {
-        if let cached = cache[state.fen], cached.depth >= Self.depth {
-            return cached
+        if let finished = finishedLine(at: state) {
+            return finished
         }
+        return await foregroundSearch(state, threads: threads)
+    }
+
+    func lines(at state: GameState) -> AsyncStream<EngineLine> {
+        AsyncStream { continuation in
+            if let finished = finishedLine(at: state) {
+                continuation.yield(finished)
+                continuation.finish()
+                return
+            }
+            let task = Task {
+                _ = await foregroundSearch(state, threads: 1) { continuation.yield($0) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func finishedLine(at state: GameState) -> EngineLine? {
+        cache[state.fen].flatMap { $0.depth >= Self.depth ? $0 : nil }
+    }
+
+    private func foregroundSearch(_ state: GameState, threads: Int, onLine: (EngineLine) -> Void = { _ in }) async -> EngineLine? {
         foregroundSearches += 1
         defer {
             foregroundSearches -= 1
             drain()
         }
-        return await search(state, threads: threads)
-    }
-
-    func lines(at state: GameState) -> AsyncStream<EngineLine> {
-        AsyncStream { continuation in
-            if let cached = cache[state.fen], cached.depth >= Self.depth {
-                continuation.yield(cached)
-                continuation.finish()
-                return
-            }
-            let task = Task {
-                foregroundSearches += 1
-                _ = await search(state, threads: 1) { continuation.yield($0) }
-                foregroundSearches -= 1
-                continuation.finish()
-                drain()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        return await search(state, threads: threads, onLine: onLine)
     }
 
     private func drain() {

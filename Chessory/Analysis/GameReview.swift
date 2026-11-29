@@ -23,7 +23,7 @@ nonisolated struct GameReview: Codable {
     }
 
     func played(by side: PieceColor) -> [Move] {
-        stride(from: side == .white ? 0 : 1, to: moves.count, by: 2).map { moves[$0] }
+        indices(of: side).map { moves[$0] }
     }
 
     func accuracy(of side: PieceColor) -> Double? {
@@ -37,9 +37,13 @@ nonisolated struct GameReview: Codable {
     }
 
     func firstPly(of classification: MoveClassification, by side: PieceColor) -> Int? {
-        stride(from: side == .white ? 0 : 1, to: moves.count, by: 2)
+        indices(of: side)
             .first { moves[$0].classification == classification }
             .map { $0 + 1 }
+    }
+
+    private func indices(of side: PieceColor) -> StrideTo<Int> {
+        stride(from: side == .white ? 0 : 1, to: moves.count, by: 2)
     }
 }
 
