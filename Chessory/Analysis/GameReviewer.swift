@@ -26,7 +26,7 @@ final class GameReviewer {
             guard !Task.isCancelled, let before = previous else { return nil }
             evaluations.append(after?.score.expectedPoints ?? ply.state.result.points(for: .white))
             let (classification, loss) = MoveClassifier.classify(ply, before: before, after: after, previous: moves.last?.classification)
-            moves.append(GameReview.Move(classification: classification, accuracy: Self.accuracy(loss: loss)))
+            moves.append(GameReview.Move(classification: classification, loss: loss))
             previous = after
         }
         let opening = game.plies.lazy.reversed().compactMap { OpeningBook.shared.name(of: $0.state) }.first
@@ -35,9 +35,5 @@ final class GameReviewer {
 
     private func evaluate(_ state: GameState) async -> EngineLine? {
         await EngineService.shared.line(at: state, threads: 2)
-    }
-
-    private static func accuracy(loss: Double) -> Double {
-        min(100, max(0, 103.1668 * exp(-4.354 * loss) - 3.1669))
     }
 }

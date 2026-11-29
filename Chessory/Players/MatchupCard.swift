@@ -15,10 +15,6 @@ struct MatchupCard: View {
         var player: ReferenceWritableKeyPath<GameRecorder, Player?> {
             self == .top ? \.topPlayer : \.bottomPlayer
         }
-
-        var side: PieceColor {
-            self == .top ? .black : .white
-        }
     }
 
     @Environment(GameRecorder.self) private var recorder
@@ -67,14 +63,17 @@ struct MatchupCard: View {
     }
 
     private func slot(_ seat: Seat) -> some View {
-        PlayerSlot(player: recorder[keyPath: seat.player], size: avatarSize) {
+        let player = recorder[keyPath: seat.player]
+        let side = seat == .top ? recorder.clock.topSide : recorder.clock.topSide.opponent
+        let isAutomatic = recorder.clockSettings.isAutomatic
+        return PlayerSlot(player: player, size: avatarSize, side: isAutomatic && player != nil ? side : nil) {
             editing = seat
         } footer: {
-            if recorder.clockSettings.isAutomatic {
+            if isAutomatic, player == nil {
                 Label {
-                    Text(seat.side.name)
+                    Text(side.name)
                 } icon: {
-                    KingIcon(side: seat.side, size: 16)
+                    KingIcon(side: side, size: 16)
                 }
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)

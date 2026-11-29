@@ -68,7 +68,7 @@ struct GameDetailView: View {
         .navigationTitle(game.title)
         .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .hidesTabBar()
         .background(SwipeBackDisabler())
         .toolbar {
             if isEditable || !players.isEmpty {
@@ -151,8 +151,7 @@ struct GameDetailView: View {
 
     private func content(_ replay: Game) -> some View {
         let line = exploration ?? replay
-        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        let classifications = classifications(in: line, reviewed: reviewed)
+        let classifications = classifications(in: line)
         let current = ply == 0 ? nil : line.plies[ply - 1]
         let state = current?.state ?? line.start
         let engineLine = analysis?.line(at: state)
@@ -166,7 +165,7 @@ struct GameDetailView: View {
         let bottomBar = VStack(spacing: 12) {
             ReviewClocks(game: game, ply: gamePly, sideToMove: state.sideToMove)
             backToGameSpace
-            MoveStrip(line: line, classifications: classifications, reviewed: reviewed, isReviewed: review != nil, ply: $ply)
+            MoveControls(plies: line.plies, ply: $ply, classifications: classifications, branch: branch)
         }
         return GeometryReader { proxy in
             if proxy.size.width > proxy.size.height {
@@ -239,19 +238,10 @@ struct GameDetailView: View {
             .animation(.snappy, value: exploration == nil)
     }
 
-    private func classifications(in line: Game, reviewed: Int) -> [MoveClassification?] {
-        var classifications = line.plies.indices.map { $0 < reviewed ? review?.moves[$0].classification : nil }
-        guard let analysis else { return classifications }
-        for index in reviewed ..< line.plies.count {
-            let played = line.plies[index]
-            let before = index == 0 ? line.start : line.plies[index - 1].state
-            guard let beforeLine = analysis.line(at: before) else { continue }
-            let after = analysis.line(at: played.state)
-            guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { continue }
-            let previous = index > 0 ? classifications[index - 1] : nil
-            classifications[index] = MoveClassifier.classify(played, before: beforeLine, after: after, previous: previous).classification
-        }
-        return classifications
+    private func classifications(in line: Game) -> [MoveClassification?] {
+        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
+        let known = (0 ..< reviewed).map { review?.moves[$0] }
+        return MoveClassifier.reviewedMoves(in: line, known: known) { analysis?.line(at: $0) }.map { $0?.classification }
     }
 
     private func play(_ move: Move, replay: Game) {

@@ -3,7 +3,7 @@ import SwiftUI
 struct EvaluationGraph: View {
     let points: [Double]
     let count: Int
-    var classifications: [MoveClassification] = []
+    var classifications: [MoveClassification?] = []
     var marker: Int?
     var cornerRadius: CGFloat = 0
     var onSelect: ((Int) -> Void)?
@@ -45,8 +45,8 @@ struct EvaluationGraph: View {
                     context.translateBy(x: Self.overhang, y: Self.overhang)
                     let size = proxy.size
                     let radius = Self.dotRadius
-                    for (index, classification) in classifications.enumerated()
-                    where classification.isNotable && classification != .book && points.indices.contains(index + 1) {
+                    for (index, classification) in classifications.enumerated() {
+                        guard let classification, classification.isNotable, classification != .book, points.indices.contains(index + 1) else { continue }
                         let center = point(index + 1, in: size)
                         let dot = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
                         context.fill(Path(ellipseIn: dot), with: .color(classification.color))
