@@ -3,7 +3,6 @@ import ChessnutProtocol
 import Foundation
 import Observation
 
-@MainActor
 @Observable
 final class ChessClock {
     enum Phase: Equatable {
@@ -43,7 +42,7 @@ final class ChessClock {
 
     var timeControl: TimeControl {
         didSet {
-            UserDefaults.standard.set(timeControl.rawValue, forKey: TimeControl.storageKey)
+            UserDefaults.standard.set(timeControl.rawValue, forKey: SettingsKey.timeControl)
             reset()
         }
     }
@@ -61,7 +60,7 @@ final class ChessClock {
     static let lowTimeThreshold = Duration.seconds(10)
 
     init() {
-        let timeControl = UserDefaults.standard.string(forKey: TimeControl.storageKey)
+        let timeControl = UserDefaults.standard.string(forKey: SettingsKey.timeControl)
             .flatMap(TimeControl.init(rawValue:)) ?? .default
         self.timeControl = timeControl
         times = Times(timeControl.base)

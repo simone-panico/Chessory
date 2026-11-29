@@ -4,7 +4,6 @@ import Foundation
 import Observation
 import SwiftData
 
-@MainActor
 @Observable
 final class GameRecorder {
     enum PressBlock {
@@ -29,27 +28,15 @@ final class GameRecorder {
         let since: ContinuousClock.Instant
     }
 
-    private static let automaticClockKey = "automaticClock"
-    private static let switchDelayKey = "automaticClockDelay"
-
     private(set) var game = Game()
     private(set) var clocks: [Duration] = []
     let clock = ChessClock()
+    let clockSettings = ClockSettings()
     var tags = PGNTags(event: "Casual game")
     var topPlayer: Player?
     var bottomPlayer: Player?
     private(set) var boardPosition: Position?
     private(set) var lastGameID: UUID?
-    var isAutomaticClock: Bool {
-        didSet {
-            UserDefaults.standard.set(isAutomaticClock, forKey: Self.automaticClockKey)
-        }
-    }
-    var switchDelayMilliseconds: Int {
-        didSet {
-            UserDefaults.standard.set(switchDelayMilliseconds, forKey: Self.switchDelayKey)
-        }
-    }
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     @ObservationIgnored private var pendingSwitch: PendingSwitch?
@@ -58,9 +45,7 @@ final class GameRecorder {
     private var ending: Ending?
 
     init() {
-        isAutomaticClock = UserDefaults.standard.bool(forKey: Self.automaticClockKey)
-        switchDelayMilliseconds = UserDefaults.standard.object(forKey: Self.switchDelayKey) as? Int ?? 150
-        stamp()
+        tags.stamp(.now)
     }
 
     var sanMoves: [String] { game.sanMoves }
@@ -131,7 +116,7 @@ final class GameRecorder {
             return
         }
         var next = game
-        let played = next.observe(position, maxTakeback: isAutomaticClock ? 1 : .max) != nil
+        let played = next.observe(position, maxTakeback: clockSettings.isAutomatic ? 1 : .max) != nil
         if played, !mayMove(next.state.sideToMove.opponent) { return }
         let changed = next != game
         if changed, let pendingSwitch, pendingSwitch.plies >= switchedPlies.count, next.plies.count > pendingSwitch.plies {
@@ -145,7 +130,7 @@ final class GameRecorder {
         }
         if isOver {
             clock.pause()
-        } else if changed, isAutomaticClock {
+        } else if changed, clockSettings.isAutomatic {
             pendingSwitch = PendingSwitch(plies: game.plies.count, side: game.state.sideToMove, since: .now)
         } else if let pending = pendingSwitch, previous != position, position == game.state.position {
             pendingSwitch = PendingSwitch(plies: pending.plies, side: pending.side, since: .now)
@@ -156,7 +141,7 @@ final class GameRecorder {
     private func scheduleSwitch() {
         settleTask?.cancel()
         guard pendingSwitch != nil else { return }
-        let delay = Duration.milliseconds(switchDelayMilliseconds)
+        let delay = Duration.milliseconds(clockSettings.switchDelayMilliseconds)
         settleTask = Task {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled, boardPosition == game.state.position else { return }
@@ -167,7 +152,7 @@ final class GameRecorder {
     private func applyPendingSwitch() {
         guard let pendingSwitch else { return }
         self.pendingSwitch = nil
-        guard isAutomaticClock, !isOver else { return }
+        guard clockSettings.isAutomatic, !isOver else { return }
         if !game.plies.starts(with: switchedPlies) {
             clock.undoLastSwitch()
         }
@@ -222,7 +207,7 @@ final class GameRecorder {
     func tap(_ side: PieceColor) -> PressBlock? {
         if clock.phase == .idle {
             let mover = game.state.sideToMove
-            if isAutomaticClock {
+            if clockSettings.isAutomatic {
                 return side == mover ? .noMove : startClock()
             }
             if let block = startClock() {
@@ -263,7 +248,7 @@ final class GameRecorder {
     private func mayMove(_ side: PieceColor) -> Bool {
         switch clock.phase {
         case .idle: true
-        case .running(let running): isAutomaticClock || running == side
+        case .running(let running): clockSettings.isAutomatic || running == side
         case .paused, .flagged: false
         }
     }
@@ -299,18 +284,12 @@ final class GameRecorder {
         game.reset()
         clocks.removeAll()
         clock.reset()
-        if isAutomaticClock {
+        if clockSettings.isAutomatic {
             clock.resetSides()
         }
         ending = nil
-        stamp()
+        tags.stamp(.now)
         id = UUID()
         isSaved = false
-    }
-
-    private func stamp() {
-        let now = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: .now)
-        tags.date = String(format: "%04d.%02d.%02d", now.year!, now.month!, now.day!)
-        tags.time = String(format: "%02d:%02d:%02d", now.hour!, now.minute!, now.second!)
     }
 }

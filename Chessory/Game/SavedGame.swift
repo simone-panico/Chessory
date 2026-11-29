@@ -14,8 +14,8 @@ final class SavedGame {
     private var resultValue = GameResult.ongoing.rawValue
     private var timeControlValue: String?
     private var clockSeconds: [Double] = []
-    private var reviewData: Data?
-    private(set) var playersData: Data?
+    var reviewData: Data?
+    var playersData: Data?
 
     init(id: UUID) {
         self.id = id
@@ -106,18 +106,5 @@ final class SavedGame {
     private func title(won side: PieceColor) -> String {
         let name = players.name(of: side)
         return isTimeForfeit ? "\(name) won on time" : "\(name) won"
-    }
-}
-
-private extension PGNTags {
-    var start: Date? {
-        let date = date.split(separator: ".").compactMap { Int($0) }
-        guard date.count == 3 else { return nil }
-        var components = DateComponents(year: date[0], month: date[1], day: date[2])
-        let time = (time ?? "").split(separator: ":").compactMap { Int($0) }
-        if time.count == 3 {
-            (components.hour, components.minute, components.second) = (time[0], time[1], time[2])
-        }
-        return Calendar.current.date(from: components)
     }
 }

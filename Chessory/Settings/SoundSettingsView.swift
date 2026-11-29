@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SoundSettingsView: View {
     @Environment(ClockSoundPlayer.self) private var sounds
-    @AppStorage("clickSound") private var clickSound = ClickSound.tactile
+    @AppStorage(SettingsKey.clickSound) private var clickSound = ClickSound.tactile
 
     var body: some View {
         Form {

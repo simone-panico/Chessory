@@ -56,5 +56,4 @@ nonisolated struct TimeControl: Hashable, RawRepresentable, Sendable {
         TimeControl(minutes: 30, increment: 0),
     ]
     static let `default` = TimeControl(minutes: 5, increment: 3)
-    static let storageKey = "timeControl"
 }

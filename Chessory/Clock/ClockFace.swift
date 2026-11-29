@@ -11,7 +11,7 @@ struct ClockFace: View {
     @State private var isPulsing = false
 
     private var isLowTime: Bool {
-        phase == .running(side) && remaining < .seconds(10)
+        phase == .running(side) && remaining < ChessClock.lowTimeThreshold
     }
 
     private var tint: Color {
@@ -43,7 +43,7 @@ struct ClockFace: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .foregroundStyle(remaining < .seconds(10) ? Color.red : Color.primary)
+                    .foregroundStyle(remaining < ChessClock.lowTimeThreshold ? Color.red : Color.primary)
                     .contentTransition(.identity)
                 Text(caption ?? "")
                     .font(isCompact ? .subheadline.weight(.medium) : .title3.weight(.medium))
@@ -75,52 +75,6 @@ struct ClockFace: View {
                 }
             }
         }
-    }
-}
-
-struct ClockPlayButton: View {
-    @Environment(GameRecorder.self) private var recorder
-    let onRefused: (GameRecorder.PressBlock) -> Void
-
-    var body: some View {
-        switch recorder.clock.phase {
-        case .idle:
-            Button("Start", systemImage: "play.fill") {
-                if let block = recorder.startClock() {
-                    onRefused(block)
-                }
-            }
-        case .running:
-            Button("Pause", systemImage: "pause.fill") {
-                recorder.pauseClock()
-            }
-        case .paused where recorder.isOver:
-            Image(systemName: "flag.checkered")
-        case .paused:
-            Button("Resume", systemImage: "play.fill") {
-                recorder.clock.resume()
-            }
-        case .flagged:
-            Image(systemName: "flag.fill")
-                .foregroundStyle(.red)
-        }
-    }
-}
-
-nonisolated extension PieceColor {
-    var name: String {
-        self == .white ? "White" : "Black"
-    }
-}
-
-extension Duration {
-    var clockText: String {
-        let remaining = max(self, .zero)
-        if remaining >= .seconds(3600) {
-            return remaining.formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 1, fractionalSecondsLength: 0, roundFractionalSeconds: .down)))
-        }
-        let fractionDigits = remaining < .seconds(10) ? 1 : 0
-        return remaining.formatted(.time(pattern: .minuteSecond(padMinuteToLength: 1, fractionalSecondsLength: fractionDigits, roundFractionalSeconds: .down)))
     }
 }
 

@@ -7,7 +7,6 @@ import StockfishEngine
 @Observable
 final class GameReviewer {
     let game: Game
-    private(set) var completed = 0
     private(set) var evaluations: [Double] = []
 
     init(game: Game) {
@@ -35,8 +34,7 @@ final class GameReviewer {
     }
 
     private func evaluate(_ state: GameState) async -> EngineLine? {
-        defer { completed += 1 }
-        return await EngineService.shared.line(at: state, threads: 2)
+        await EngineService.shared.line(at: state, threads: 2)
     }
 
     private static func accuracy(loss: Double) -> Double {

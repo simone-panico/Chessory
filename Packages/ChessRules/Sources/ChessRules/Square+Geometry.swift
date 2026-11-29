@@ -1,7 +1,7 @@
 import ChessnutProtocol
 
 extension Square {
-    public init?(algebraic: some StringProtocol) {
+    init?(algebraic: some StringProtocol) {
         guard algebraic.count == 2,
               let fileValue = algebraic.first?.asciiValue,
               let file = File(rawValue: Int(fileValue) - 97),
@@ -36,4 +36,8 @@ enum Offsets {
     static let diagonal = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
     static let knight = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
     static let king = orthogonal + diagonal
+
+    static func pawnCaptures(rankStep: Int) -> [(Int, Int)] {
+        [(-1, rankStep), (1, rankStep)]
+    }
 }

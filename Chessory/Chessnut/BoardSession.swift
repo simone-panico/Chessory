@@ -2,7 +2,6 @@ import ChessnutKit
 import Foundation
 import Observation
 
-@MainActor
 @Observable
 final class BoardSession {
     @ObservationIgnored private var connectionTask: Task<Void, Never>?

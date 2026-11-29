@@ -18,7 +18,7 @@ extension Piece {
         }
     }
 
-    public init?(fenCharacter: Character) {
+    init?(fenCharacter: Character) {
         guard let piece = Piece.allCases.first(where: { $0.fenCharacter == fenCharacter }) else { return nil }
         self = piece
     }

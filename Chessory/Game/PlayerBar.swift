@@ -14,9 +14,7 @@ struct PlayerBar: View {
             if let player = players[side] {
                 PlayerAvatar(player: player, size: 36, side: side)
             } else {
-                Image(Piece(color: side, kind: .king).assetName)
-                    .resizable()
-                    .frame(width: 36, height: 36)
+                KingIcon(side: side, size: 36)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(players.name(of: side))
@@ -67,23 +65,5 @@ struct PlayerBar: View {
             .padding(.vertical, 5)
             .background(highlight ?? Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
             .animation(.snappy, value: highlight)
-    }
-}
-
-private extension Position {
-    func count(of piece: Piece) -> Int {
-        pieces.count { $0 == piece }
-    }
-
-    func material(of color: PieceColor) -> Int {
-        pieces.compactMap { $0 }.filter { $0.color == color && $0.kind != .king }.map(\.kind.value).reduce(0, +)
-    }
-
-    func captured(_ color: PieceColor) -> [(piece: Piece, count: Int)] {
-        [PieceKind.pawn, .knight, .bishop, .rook, .queen].compactMap { kind in
-            let piece = Piece(color: color, kind: kind)
-            let missing = Position.standard.count(of: piece) - count(of: piece)
-            return missing > 0 ? (piece, missing) : nil
-        }
     }
 }

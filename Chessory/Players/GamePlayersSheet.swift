@@ -40,37 +40,9 @@ struct GamePlayersSheet: View {
     }
 
     private func slot(_ side: PieceColor) -> some View {
-        let player = game.players[side]
-        return Button {
+        PlayerSlot(player: game.players[side], size: 56, side: side) {
             editing = Editing(side: side)
-        } label: {
-            VStack(spacing: 6) {
-                if let player {
-                    PlayerAvatar(player: player, size: 56, side: side)
-                } else {
-                    Image(systemName: "person.crop.circle.badge.plus")
-                        .font(.system(size: 48))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.tint)
-                        .frame(width: 56, height: 56)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(Piece(color: side, kind: .king).assetName)
-                                .resizable()
-                                .frame(width: 28, height: 28)
-                                .offset(x: 6, y: 6)
-                        }
-                }
-                if let player {
-                    Text(player.name)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
     }
 
     private func binding(_ side: PieceColor) -> Binding<Player?> {

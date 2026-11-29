@@ -38,7 +38,7 @@ extension GameState {
                 targets.append(double)
             }
         }
-        for capture in square.neighbors([(-1, direction), (1, direction)])
+        for capture in square.neighbors(Offsets.pawnCaptures(rankStep: direction))
         where position[capture]?.color == sideToMove.opponent || capture == enPassantTarget {
             targets.append(capture)
         }

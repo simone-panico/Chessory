@@ -7,22 +7,22 @@ public struct CastlingRights: OptionSet, Hashable, Sendable {
         self.rawValue = rawValue
     }
 
-    public static let whiteKingside = CastlingRights(rawValue: 1 << 0)
-    public static let whiteQueenside = CastlingRights(rawValue: 1 << 1)
-    public static let blackKingside = CastlingRights(rawValue: 1 << 2)
-    public static let blackQueenside = CastlingRights(rawValue: 1 << 3)
-    public static let all: CastlingRights = [.whiteKingside, .whiteQueenside, .blackKingside, .blackQueenside]
+    static let whiteKingside = CastlingRights(rawValue: 1 << 0)
+    static let whiteQueenside = CastlingRights(rawValue: 1 << 1)
+    static let blackKingside = CastlingRights(rawValue: 1 << 2)
+    static let blackQueenside = CastlingRights(rawValue: 1 << 3)
+    static let all: CastlingRights = [.whiteKingside, .whiteQueenside, .blackKingside, .blackQueenside]
 
     private static let fenFlags: [(CastlingRights, Character)] = [
         (.whiteKingside, "K"), (.whiteQueenside, "Q"), (.blackKingside, "k"), (.blackQueenside, "q"),
     ]
 
-    public var fen: String {
+    var fen: String {
         let flags = Self.fenFlags.filter { contains($0.0) }.map { String($0.1) }
         return flags.isEmpty ? "-" : flags.joined()
     }
 
-    public init?(fen: some StringProtocol) {
+    init?(fen: some StringProtocol) {
         if fen == "-" {
             self = []
             return

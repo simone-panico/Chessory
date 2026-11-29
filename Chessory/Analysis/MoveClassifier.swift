@@ -109,13 +109,3 @@ enum MoveClassifier {
         }
     }
 }
-
-extension GameResult {
-    func points(for side: PieceColor) -> Double {
-        switch self {
-        case .whiteWins: side == .white ? 1 : 0
-        case .blackWins: side == .black ? 1 : 0
-        case .draw, .ongoing: 0.5
-        }
-    }
-}

@@ -76,8 +76,3 @@ struct FriendGamesList: View {
         }
     }
 }
-
-enum LoadState {
-    case loading, loaded, accessDenied
-    case failed(String)
-}

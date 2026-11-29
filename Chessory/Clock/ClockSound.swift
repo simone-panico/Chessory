@@ -30,7 +30,7 @@ enum ClockSound {
 
     var fileName: String {
         switch self {
-        case .switching(let side, let click): "\(click.rawValue)\(side == .white ? "White" : "Black").caf"
+        case .switching(let side, let click): "\(click.rawValue)\(side.name).caf"
         case .pause: "pause.wav"
         case .lowTime: "lowTime.wav"
         case .timeEnded: "timeEnded.wav"
@@ -38,7 +38,6 @@ enum ClockSound {
     }
 }
 
-@MainActor
 @Observable
 final class ClockSoundPlayer {
     @ObservationIgnored private let sounds: [String: SystemSoundID]

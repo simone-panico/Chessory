@@ -10,8 +10,8 @@ struct PlayView: View {
     @State private var isShowingClock = false
     @State private var isConfirmingEnd = false
     @State private var isOutOfSync = false
-    @AppStorage("isBoardFlipped") private var isBoardFlipped = false
-    @AppStorage("playPane") private var pane = GamePane.board
+    @AppStorage(SettingsKey.isBoardFlipped) private var isBoardFlipped = false
+    @AppStorage(SettingsKey.playPane) private var pane = GamePane.board
 
     private var isSettingUp: Bool {
         recorder.isEmpty || recorder.isOver
