@@ -75,7 +75,7 @@ struct GameDetailView: View {
         .navigationTitle(game.title)
         .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .hidesTabBar()
         .background(SwipeBackDisabler())
         .toolbar {
             if isEditable || !players.isEmpty {
@@ -187,7 +187,7 @@ struct GameDetailView: View {
                         VStack(spacing: 12) {
                             clocks(sideToMove: state.sideToMove)
                             backToGameSpace
-                            controls(line, classifications: classifications)
+                            MoveControls(plies: line.plies, ply: $ply, classifications: classifications, branch: branch)
                         }
                         .padding([.horizontal, .bottom])
                     }
@@ -203,7 +203,7 @@ struct GameDetailView: View {
                     VStack(spacing: 12) {
                         clocks(sideToMove: state.sideToMove)
                         backToGameSpace
-                        controls(line, classifications: classifications)
+                        MoveControls(plies: line.plies, ply: $ply, classifications: classifications, branch: branch)
                     }
                     .padding()
                 }
@@ -219,18 +219,8 @@ struct GameDetailView: View {
 
     private func classifications(in line: Game) -> [MoveClassification?] {
         let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        var classifications = line.plies.indices.map { $0 < reviewed ? review?.moves[$0].classification : nil }
-        guard let analysis else { return classifications }
-        for index in reviewed ..< line.plies.count {
-            let played = line.plies[index]
-            let before = index == 0 ? line.start : line.plies[index - 1].state
-            guard let beforeLine = analysis.line(at: before) else { continue }
-            let after = analysis.line(at: played.state)
-            guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { continue }
-            let previous = index > 0 ? classifications[index - 1] : nil
-            classifications[index] = MoveClassifier.classify(played, before: beforeLine, after: after, previous: previous).classification
-        }
-        return classifications
+        let known = (0 ..< reviewed).map { review?.moves[$0] }
+        return MoveClassifier.reviewedMoves(in: line, known: known) { analysis?.line(at: $0) }.map { $0?.classification }
     }
 
     private func play(_ move: Move, replay: Game) {
@@ -444,98 +434,6 @@ struct GameDetailView: View {
                 }
             }
             .animation(.snappy, value: exploration == nil)
-    }
-
-    private func controls(_ line: Game, classifications: [MoveClassification?]) -> some View {
-        let last = line.plies.count
-        return HStack(spacing: 6) {
-            step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0, last: last)
-            moveStrip(line, classifications: classifications)
-            step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: last, last: last)
-        }
-    }
-
-    private func moveStrip(_ line: Game, classifications: [MoveClassification?]) -> some View {
-        let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        return ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 2) {
-                    ForEach(line.plies.indices, id: \.self) { index in
-                        moveChip(
-                            line.plies[index],
-                            index: index,
-                            classification: classifications[index],
-                            isExplored: index >= reviewed
-                        )
-                    }
-                }
-                .padding(.horizontal, 20)
-            }
-            .scrollIndicators(.hidden)
-            .mask {
-                HStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 16)
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 16)
-                }
-            }
-            .onChange(of: ply, initial: true) { _, _ in
-                scrollToCurrentMove(proxy)
-            }
-            .onChange(of: review == nil) { _, _ in
-                scrollToCurrentMove(proxy)
-            }
-            .onChange(of: line.plies.count) { _, _ in
-                scrollToCurrentMove(proxy)
-            }
-        }
-    }
-
-    private func scrollToCurrentMove(_ proxy: ScrollViewProxy) {
-        withAnimation(.snappy) {
-            proxy.scrollTo(max(ply, 1), anchor: ply == 0 ? .leading : .center)
-        }
-    }
-
-    private func moveChip(_ move: Game.Ply, index: Int, classification: MoveClassification?, isExplored: Bool) -> some View {
-        let isCurrent = index + 1 == ply
-        let number = index.isMultiple(of: 2) ? "\(index / 2 + 1). " : ""
-        return Button {
-            ply = index + 1
-        } label: {
-            HStack(spacing: 4) {
-                if let classification, classification.isNotable {
-                    MoveClassificationBadge(classification: classification, size: 16)
-                }
-                Text(number + move.san)
-                    .font(.subheadline.weight(isCurrent ? .bold : .medium))
-                    .monospacedDigit()
-            }
-            .foregroundStyle(isExplored ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(isCurrent ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .id(index + 1)
-    }
-
-    private func step(_ title: String, systemImage: String, to target: Int, onHold end: Int, last: Int) -> some View {
-        Button {
-            ply = target
-        } label: {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .fontWeight(.semibold)
-                .frame(width: 18, height: 18)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .simultaneousGesture(LongPressGesture().onEnded { _ in ply = end })
-        .disabled(!(0...last).contains(target) || target == ply)
     }
 }
 

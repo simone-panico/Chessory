@@ -6,6 +6,11 @@ nonisolated struct GameReview: Codable {
     nonisolated struct Move: Codable {
         let classification: MoveClassification
         let accuracy: Double
+
+        init(classification: MoveClassification, loss: Double) {
+            self.classification = classification
+            accuracy = min(100, max(0, 103.1668 * exp(-4.354 * loss) - 3.1669))
+        }
     }
 
     static let currentVersion = 2
@@ -27,9 +32,13 @@ nonisolated struct GameReview: Codable {
     }
 
     func accuracy(of side: PieceColor) -> Double? {
-        let moves = played(by: side)
-        guard !moves.isEmpty else { return nil }
-        return moves.map(\.accuracy).reduce(0, +) / Double(moves.count)
+        Self.accuracy(of: side, in: moves)
+    }
+
+    static func accuracy(of side: PieceColor, in moves: [Move?]) -> Double? {
+        let accuracies = stride(from: side == .white ? 0 : 1, to: moves.count, by: 2).compactMap { moves[$0]?.accuracy }
+        guard !accuracies.isEmpty else { return nil }
+        return accuracies.reduce(0, +) / Double(accuracies.count)
     }
 
     func count(of classification: MoveClassification, by side: PieceColor) -> Int {

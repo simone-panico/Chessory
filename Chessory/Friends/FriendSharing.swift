@@ -18,6 +18,8 @@ final class FriendSharing {
 
     private(set) var status = Status.signingIn
     private(set) var me: Player?
+    private(set) var liveGames: [LiveSnapshot] = []
+    private var friendIDs: [String]?
     private var publishedReviewVersions: [UUID: Int]?
     @ObservationIgnored private var republishing: Task<Void, Never>?
 
@@ -50,6 +52,7 @@ final class FriendSharing {
                 UIApplication.shared.rootViewController?.present(viewController, animated: true)
             }
             self?.publishedReviewVersions = nil
+            self?.friendIDs = nil
             self?.status = GKLocalPlayer.local.isAuthenticated ? .signedIn : .signedOut
             self?.loadMe()
         }
@@ -152,7 +155,9 @@ final class FriendSharing {
         let player = GKLocalPlayer.local
         let access = try await player.loadFriendsAuthorizationStatus()
         guard access != .denied, access != .restricted else { throw FriendsError.accessDenied }
-        return try await player.loadFriends()
+        let friends = try await player.loadFriends()
+        friendIDs = friends.map(\.gamePlayerID)
+        return friends
     }
 
     func friends() async throws -> [Player] {
@@ -180,6 +185,34 @@ final class FriendSharing {
         let query = CKQuery(recordType: FriendGame.recordType, predicate: NSPredicate(format: "playerID IN %@", ids))
         query.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         return try await fetchRecords(matching: query, limit: 100).compactMap(FriendGame.init(record:))
+    }
+
+    func refreshLiveGames() async {
+        if let loaded = try? await fetchLiveGames() {
+            liveGames = loaded
+        } else {
+            liveGames.removeAll { !$0.isLive(at: .now) }
+        }
+    }
+
+    private func fetchLiveGames() async throws -> [LiveSnapshot] {
+        #if targetEnvironment(simulator)
+        if status != .signedIn {
+            return [LiveSnapshot.sample()].filter { $0.isLive(at: .now) }
+        }
+        #endif
+        guard status == .signedIn else { return [] }
+        var ids = friendIDs
+        if ids == nil {
+            ids = try await loadFriends().map(\.gamePlayerID)
+        }
+        guard let ids, !ids.isEmpty else { return [] }
+        let now = Date.now
+        return try await database.records(for: ids.map(CKRecord.ID.init(livePlayer:))).values
+            .compactMap { try? $0.get() }
+            .compactMap(LiveSnapshot.init(record:))
+            .filter { $0.isLive(at: now) }
+            .sorted { $0.updatedAt > $1.updatedAt }
     }
 }
 
