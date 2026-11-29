@@ -11,4 +11,5 @@ nonisolated enum SettingsKey {
     static let shareLiveGames = "shareLiveGames"
     static let liveBestMoveArrow = "liveBestMoveArrow"
     static let liveOnAir = "liveOnAir"
+    static let hasSeenConnectGuide = "hasSeenConnectGuide"
 }
