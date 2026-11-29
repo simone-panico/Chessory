@@ -5,7 +5,9 @@ import SwiftUI
 struct NewGameView: View {
     @Environment(BoardSession.self) private var session
     @Environment(GameRecorder.self) private var recorder
+    @AppStorage(SettingsKey.hasSeenConnectGuide) private var hasSeenConnectGuide = false
     @State private var isShowingTimeControl = false
+    @State private var isShowingGuide = false
     let onStart: () -> Void
     let onOpenBoard: () -> Void
 
@@ -55,6 +57,9 @@ struct NewGameView: View {
             .padding(.bottom, 8)
             .frame(maxWidth: maxContentWidth)
         }
+        .sheet(isPresented: $isShowingGuide) {
+            ConnectBoardGuide()
+        }
     }
 
     private var timeControls: some View {
@@ -101,8 +106,20 @@ struct NewGameView: View {
         }
     }
 
-    @ViewBuilder
     private var boardStatus: some View {
+        HStack(spacing: 8) {
+            connectionStatus
+            Button("How to connect", systemImage: "questionmark") {
+                isShowingGuide = true
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+        }
+    }
+
+    @ViewBuilder
+    private var connectionStatus: some View {
         if session.isBusy {
             HStack(spacing: 8) {
                 ProgressView()
@@ -132,7 +149,12 @@ struct NewGameView: View {
             .buttonStyle(.glass)
         } else {
             Button("Connect board", systemImage: "dot.radiowaves.left.and.right") {
-                session.connect()
+                if hasSeenConnectGuide {
+                    session.connect()
+                } else {
+                    hasSeenConnectGuide = true
+                    isShowingGuide = true
+                }
             }
             .buttonStyle(.glass)
         }
