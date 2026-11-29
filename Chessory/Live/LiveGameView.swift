@@ -8,6 +8,11 @@ struct LiveGameView: View {
     @State private var viewedPly: Int?
     @State private var isFlipped = false
 
+    private struct AnalysisKey: Equatable {
+        let state: GameState
+        let plies: Int
+    }
+
     init(snapshot: LiveSnapshot) {
         _feed = State(initialValue: LiveGameFeed(snapshot: snapshot))
     }
@@ -42,7 +47,9 @@ struct LiveGameView: View {
         let ply = currentPly
         let current = ply == 0 ? nil : game.plies[ply - 1]
         let state = current?.state ?? game.start
-        content(state, lastMove: current?.move)
+        let classifications = MoveClassifier.classifications(in: game, line: analysis.line(at:))
+        let badge = ply == 0 ? nil : classifications[ply - 1]
+        content(state, lastMove: current?.move, badge: badge, classifications: classifications)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
@@ -61,10 +68,15 @@ struct LiveGameView: View {
             .task {
                 await feed.follow()
             }
-            .task(id: feed.snapshot.isIdle ? nil : state) {
+            .task(id: feed.snapshot.isIdle ? nil : AnalysisKey(state: state, plies: game.plies.count)) {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled, !feed.snapshot.isIdle else { return }
                 await analysis.analyze(state)
+                let positions = [game.start] + game.plies.map(\.state)
+                for position in positions.reversed() where !position.legalMoves.isEmpty {
+                    guard !Task.isCancelled else { return }
+                    await analysis.analyze(position)
+                }
             }
             .onChange(of: feed.snapshot.gameID) {
                 viewedPly = nil
@@ -85,7 +97,7 @@ struct LiveGameView: View {
     }
 
     @ViewBuilder
-    private func content(_ state: GameState, lastMove: Move?) -> some View {
+    private func content(_ state: GameState, lastMove: Move?, badge: MoveClassification?, classifications: [MoveClassification?]) -> some View {
         if feed.snapshot.isIdle {
             ContentUnavailableView(
                 "No live game",
@@ -100,14 +112,14 @@ struct LiveGameView: View {
                 Color.clear
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
-                        BoardView(state: state, lastMove: lastMove, isFlipped: isFlipped)
+                        BoardView(state: state, lastMove: lastMove, badge: badge, isFlipped: isFlipped)
                             .equatable()
                     }
                 playerBar(topSide.opponent, position: state.position)
                 Spacer(minLength: 0)
                 VStack(spacing: 12) {
                     status
-                    MoveControls(plies: feed.game.plies, ply: plySelection)
+                    MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications)
                 }
                 .padding()
                 .animation(.snappy, value: viewedPly == nil)

@@ -219,18 +219,8 @@ struct GameDetailView: View {
 
     private func classifications(in line: Game) -> [MoveClassification?] {
         let reviewed = exploration == nil ? line.plies.count : branch ?? 0
-        var classifications = line.plies.indices.map { $0 < reviewed ? review?.moves[$0].classification : nil }
-        guard let analysis else { return classifications }
-        for index in reviewed ..< line.plies.count {
-            let played = line.plies[index]
-            let before = index == 0 ? line.start : line.plies[index - 1].state
-            guard let beforeLine = analysis.line(at: before) else { continue }
-            let after = analysis.line(at: played.state)
-            guard after.map({ $0.depth >= 12 }) ?? played.state.legalMoves.isEmpty else { continue }
-            let previous = index > 0 ? classifications[index - 1] : nil
-            classifications[index] = MoveClassifier.classify(played, before: beforeLine, after: after, previous: previous).classification
-        }
-        return classifications
+        let known = (0 ..< reviewed).map { review?.moves[$0].classification }
+        return MoveClassifier.classifications(in: line, known: known) { analysis?.line(at: $0) }
     }
 
     private func play(_ move: Move, replay: Game) {
