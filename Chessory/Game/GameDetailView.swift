@@ -187,6 +187,9 @@ struct GameDetailView: View {
                             ReviewClocks(game: game, ply: gamePly, sideToMove: state.sideToMove)
                             moveList(line, classifications: classifications)
                             MoveControls(plies: line.plies, ply: $ply, classifications: classifications, branch: branch, showsStrip: false)
+                                .overlay {
+                                    backToGameButton
+                                }
                         }
                         .padding([.horizontal, .bottom])
                     }
@@ -268,10 +271,6 @@ struct GameDetailView: View {
         .scrollContentBackground(.hidden)
         .background(Color(.tertiarySystemBackground))
         .clipShape(.rect(cornerRadius: 18))
-        .overlay(alignment: .bottom) {
-            backToGameButton
-                .padding(.bottom, 12)
-        }
     }
 
     private func classifications(in line: Game) -> [MoveClassification?] {

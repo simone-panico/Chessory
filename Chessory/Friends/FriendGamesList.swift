@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FriendGamesList: View {
     @Environment(FriendSharing.self) private var sharing
-    @Binding var selection: GameSelection?
+    let selection: Binding<GameSelection?>?
     @State private var games: [FriendGame] = []
     @State private var state = LoadState.loading
     @State private var isSlow = false
@@ -15,21 +15,23 @@ struct FriendGamesList: View {
 
     var body: some View {
         let liveGames = sharing.liveGames
-        List(selection: $selection) {
+        GameSelectionList(selection: selection) {
             if !liveGames.isEmpty {
                 Section("Live now") {
                     ForEach(liveGames) { snapshot in
-                        NavigationLink(value: GameSelection.live(snapshot)) {
+                        GameSelectionRow(value: .live(snapshot), isSelectable: selection != nil) {
                             LiveGameRow(snapshot: snapshot)
                         }
+                        .tag(GameSelection.live(snapshot))
                     }
                 }
             }
             Section {
                 ForEach(games) { friendGame in
-                    NavigationLink(value: GameSelection.game(friendGame.game)) {
+                    GameSelectionRow(value: .game(friendGame.game), isSelectable: selection != nil) {
                         SavedGameRow(game: friendGame.game, playerName: friendGame.playerName)
                     }
+                    .tag(GameSelection.game(friendGame.game))
                     .contextMenu {
                         ShareLink("Share PGN", item: friendGame.game.pgn)
                     }

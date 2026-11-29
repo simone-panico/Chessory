@@ -146,6 +146,10 @@ struct LiveGameView: View {
                             .padding(.horizontal)
                         playerBar(topSide.opponent, position: state.position, moves: moves)
                         MoveControls(plies: feed.game.plies, ply: plySelection, classifications: classifications, showsStrip: false)
+                            .overlay {
+                                status
+                                    .animation(.snappy, value: viewedPly == nil)
+                            }
                             .padding([.horizontal, .bottom])
                     }
                     .frame(minWidth: WideLayout.sideColumnMinWidth)
@@ -201,9 +205,6 @@ struct LiveGameView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 18)
                 .strokeBorder(.separator)
-        }
-        .overlay(alignment: .bottom) {
-            statusOverlay
         }
     }
 
