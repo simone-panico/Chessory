@@ -9,6 +9,8 @@ struct NewGameView: View {
     let onStart: () -> Void
     let onOpenBoard: () -> Void
 
+    private let maxContentWidth: CGFloat = 560
+
     private var timeControl: TimeControl {
         recorder.clock.timeControl
     }
@@ -33,6 +35,8 @@ struct NewGameView: View {
                 }
             }
             .padding()
+            .frame(maxWidth: maxContentWidth)
+            .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
@@ -49,9 +53,7 @@ struct NewGameView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
-        }
-        .sheet(isPresented: $isShowingTimeControl) {
-            TimeControlPicker()
+            .frame(maxWidth: maxContentWidth)
         }
     }
 
@@ -71,6 +73,10 @@ struct NewGameView: View {
             } label: {
                 Image(systemName: "slider.horizontal.3")
             }
+            .popover(isPresented: $isShowingTimeControl) {
+                TimeControlPicker()
+                    .presentationCompactAdaptation(.sheet)
+            }
         }
     }
 
@@ -83,6 +89,8 @@ struct NewGameView: View {
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .foregroundStyle(isSelected ? Color.white : .primary)
                 .background(isSelected ? Color.accentColor : Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
+                .contentShape(.hoverEffect, .rect(cornerRadius: 10))
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
     }
@@ -170,6 +178,8 @@ private struct LastGameCapsule: View {
                 .padding(.trailing, 12)
                 .padding(.vertical, 6)
                 .background(Color(.tertiarySystemFill), in: .capsule)
+                .contentShape(.hoverEffect, .capsule)
+                .hoverEffect(.highlight)
             }
             .buttonStyle(.plain)
         }

@@ -227,7 +227,11 @@ final class FriendSharing {
         if ids == nil {
             ids = try await loadFriends().map(\.gamePlayerID)
         }
-        guard let ids, !ids.isEmpty else { return [] }
+        guard var ids else { return [] }
+        if !UserDefaults.standard.bool(forKey: SettingsKey.liveOnAir) {
+            ids.append(GKLocalPlayer.local.gamePlayerID)
+        }
+        guard !ids.isEmpty else { return [] }
         let now = Date.now
         return try await database.records(for: ids.map(CKRecord.ID.init(livePlayer:))).values
             .compactMap { try? $0.get() }

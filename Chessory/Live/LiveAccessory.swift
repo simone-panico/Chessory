@@ -5,6 +5,8 @@ struct LiveAccessory: View {
     let games: [LiveSnapshot]
     let open: (LiveSnapshot) -> Void
 
+    private let maxWidth: CGFloat = 520
+
     var body: some View {
         if let game = games.first {
             Button {
@@ -34,7 +36,7 @@ struct LiveAccessory: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: maxWidth, maxHeight: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

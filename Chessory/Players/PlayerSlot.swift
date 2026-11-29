@@ -2,14 +2,17 @@ import ChessnutProtocol
 import SwiftUI
 
 struct PlayerSlot<Footer: View>: View {
-    let player: Player?
+    @Binding var player: Player?
+    let excluded: Player?
     let size: CGFloat
     var side: PieceColor?
-    let action: () -> Void
     @ViewBuilder let footer: () -> Footer
+    @State private var isPicking = false
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            isPicking = true
+        } label: {
             VStack(spacing: 8) {
                 if let player {
                     PlayerAvatar(player: player, size: size, side: side)
@@ -36,11 +39,16 @@ struct PlayerSlot<Footer: View>: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .popover(isPresented: $isPicking) {
+            PlayerPicker(selection: $player, excluded: excluded)
+                .presentationCompactAdaptation(.sheet)
+        }
     }
 }
 
 extension PlayerSlot where Footer == EmptyView {
-    init(player: Player?, size: CGFloat, side: PieceColor? = nil, action: @escaping () -> Void) {
-        self.init(player: player, size: size, side: side, action: action) { EmptyView() }
+    init(player: Binding<Player?>, excluded: Player?, size: CGFloat, side: PieceColor? = nil) {
+        self.init(player: player, excluded: excluded, size: size, side: side) { EmptyView() }
     }
 }

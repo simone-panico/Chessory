@@ -8,13 +8,15 @@ struct ContentView: View {
     @Environment(FriendSharing.self) private var sharing
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var games: [SavedGame]
     @AppStorage(SettingsKey.boardTheme) private var boardTheme = BoardTheme.brown
+    @AppStorage(SettingsKey.shareGames) private var sharesGames = true
     @AppStorage(SettingsKey.shareLiveGames) private var sharesLiveGames = true
     @State private var live = LiveBroadcast()
     @State private var watchedGame: LiveSnapshot?
+    @State private var gameSelection: GameSelection?
     @State private var tabBar = TabBarVisibility()
-    @AppStorage(SettingsKey.shareGames) private var sharesGames = true
     @State private var tab = AppTab.play
 
     private var syncKey: SyncKey {
@@ -47,7 +49,7 @@ struct ContentView: View {
                 PlayView()
             }
             Tab("Games", systemImage: "clock.arrow.circlepath", value: .games) {
-                GamesView()
+                GamesView(selection: $gameSelection)
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {
                 SettingsView()
@@ -55,7 +57,14 @@ struct ContentView: View {
         }
         .tabViewBottomAccessory(isEnabled: showsLiveAccessory) {
             LiveAccessory(games: sharing.liveGames) { game in
-                watchedGame = game
+                if sizeClass == .regular {
+                    tab = .games
+                    Task {
+                        gameSelection = .live(game)
+                    }
+                } else {
+                    watchedGame = game
+                }
             }
         }
         .sheet(item: $watchedGame) { game in

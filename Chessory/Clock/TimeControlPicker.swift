@@ -31,6 +31,7 @@ struct TimeControlPicker: View {
                 }
             }
         }
+        .frame(minWidth: 320, minHeight: 300)
         .presentationDetents([.medium])
     }
 }

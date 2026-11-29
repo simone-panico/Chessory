@@ -6,6 +6,7 @@ struct MoveControls: View {
     @Binding var ply: Int
     var classifications: [MoveClassification?] = []
     var branch: Int?
+    var showsStrip = true
 
     private var badgeCount: Int {
         classifications.count { $0?.isNotable == true }
@@ -13,9 +14,13 @@ struct MoveControls: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0)
-            moveStrip
-            step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: plies.count)
+            step("Previous move", systemImage: "chevron.backward", key: .leftArrow, by: -1, onHold: 0)
+            if showsStrip {
+                moveStrip
+            } else {
+                Spacer()
+            }
+            step("Next move", systemImage: "chevron.forward", key: .rightArrow, by: 1, onHold: plies.count)
         }
     }
 
@@ -77,14 +82,16 @@ struct MoveControls: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(isCurrent ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+            .contentShape(.hoverEffect, .rect(cornerRadius: 8))
+            .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .id(index + 1)
     }
 
-    private func step(_ title: String, systemImage: String, to target: Int, onHold end: Int) -> some View {
+    private func step(_ title: String, systemImage: String, key: KeyEquivalent, by offset: Int, onHold end: Int) -> some View {
         Button {
-            ply = target
+            ply = min(max(ply + offset, 0), plies.count)
         } label: {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
@@ -95,6 +102,7 @@ struct MoveControls: View {
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .simultaneousGesture(LongPressGesture().onEnded { _ in ply = end })
-        .disabled(!(0...plies.count).contains(target) || target == ply)
+        .keyboardShortcut(key, modifiers: [])
+        .disabled(ply == end)
     }
 }

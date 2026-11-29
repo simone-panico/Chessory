@@ -5,44 +5,59 @@ import SwiftUI
 
 struct GamesView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(FriendSharing.self) private var sharing
     @Query(sort: \SavedGame.date, order: .reverse) private var games: [SavedGame]
-    @State private var scope = GamesScope.mine
+    @Binding var selection: GameSelection?
+    @State private var scope: GamesScope
+    @State private var isListVisible: Bool
     @State private var isImportPresented = false
+
+    private let listWidth: CGFloat = 320
+
+    init(selection: Binding<GameSelection?>) {
+        _selection = selection
+        _scope = State(initialValue: selection.wrappedValue?.isLive == true ? .friends : .mine)
+        _isListVisible = State(initialValue: selection.wrappedValue == nil)
+    }
+
+    private var isSplit: Bool {
+        sizeClass == .regular
+    }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                switch scope {
-                case .mine:
-                    myGames
-                case .friends:
-                    FriendGamesList()
+            Group {
+                if isSplit {
+                    split
+                } else {
+                    list
+                        .navigationTitle("Games")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .principal) {
+                                scopePicker
+                            }
+                        }
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .navigationTitle("Games")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Games", selection: $scope) {
-                        ForEach(GamesScope.allCases) { scope in
-                            Text(scope.title).tag(scope)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 240)
-                }
+            .navigationDestination(for: GameSelection.self) { selection in
+                detail(for: selection)
             }
             .navigationDestination(for: SavedGame.self) { game in
                 GameDetailView(game: game)
             }
-            .navigationDestination(for: LiveSnapshot.self) { snapshot in
-                LiveGameView(snapshot: snapshot)
+        }
+        .onChange(of: selection) { _, selection in
+            withAnimation(.snappy) {
+                isListVisible = selection == nil
             }
-            .sheet(isPresented: $isImportPresented) {
-                PGNImportSheet()
+            if selection?.isLive == true {
+                scope = .friends
             }
+        }
+        .sheet(isPresented: $isImportPresented) {
+            PGNImportSheet()
         }
     }
 
@@ -52,23 +67,96 @@ struct GamesView: View {
         }
     }
 
+    private var split: some View {
+        HStack(spacing: 0) {
+            if isListVisible {
+                list
+                    .listStyle(.sidebar)
+                    .frame(width: listWidth)
+                    .transition(.move(edge: .leading))
+            }
+            Group {
+                if let selection {
+                    detail(for: selection)
+                        .id(selection)
+                } else {
+                    ContentUnavailableView(
+                        "No game selected",
+                        systemImage: "checkerboard.rectangle",
+                        description: Text("Choose a game to review it.")
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(isListVisible ? "Hide games" : "Show games", systemImage: "sidebar.leading") {
+                    withAnimation(.snappy) {
+                        isListVisible.toggle()
+                    }
+                }
+            }
+            if isListVisible {
+                ToolbarItem(placement: .topBarLeading) {
+                    scopePicker
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+        }
+    }
+
+    private var scopePicker: some View {
+        Picker("Games", selection: $scope) {
+            ForEach(GamesScope.allCases) { scope in
+                Text(scope.title).tag(scope)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 240)
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        Group {
+            switch scope {
+            case .mine:
+                myGames
+            case .friends:
+                FriendGamesList(selection: isSplit ? $selection : nil)
+            }
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+
+    @ViewBuilder
+    private func detail(for selection: GameSelection) -> some View {
+        switch selection {
+        case .game(let game):
+            GameDetailView(game: game)
+        case .live(let snapshot):
+            LiveGameView(snapshot: snapshot)
+        }
+    }
+
     private var myGames: some View {
-        List {
+        GameSelectionList(selection: isSplit ? $selection : nil) {
             ForEach(games) { game in
-                NavigationLink(value: game) {
+                GameSelectionRow(value: .game(game), isSelectable: isSplit) {
                     SavedGameRow(game: game)
                 }
+                .tag(GameSelection.game(game))
                 .contextMenu {
+                    ShareLink("Share PGN", item: game.pgn)
                     importButton
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        delete(game)
+                    }
                 }
             }
             .onDelete { offsets in
                 for index in offsets {
-                    let id = games[index].id
-                    modelContext.delete(games[index])
-                    Task {
-                        await sharing.unpublish(id)
-                    }
+                    delete(games[index])
                 }
             }
         }
@@ -83,6 +171,68 @@ struct GamesView: View {
                     importButton
                 }
             }
+        }
+    }
+
+    private func delete(_ game: SavedGame) {
+        if selection == .game(game) {
+            selection = nil
+        }
+        let id = game.id
+        modelContext.delete(game)
+        Task {
+            await sharing.unpublish(id)
+        }
+    }
+}
+
+enum GameSelection: Hashable {
+    case game(SavedGame)
+    case live(LiveSnapshot)
+
+    var isLive: Bool {
+        if case .live = self { true } else { false }
+    }
+
+    private var key: AnyHashable {
+        switch self {
+        case .game(let game): game.id
+        case .live(let snapshot): snapshot.id
+        }
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.key == rhs.key
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+    }
+}
+
+struct GameSelectionList<Content: View>: View {
+    let selection: Binding<GameSelection?>?
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let selection {
+            List(selection: selection, content: content)
+        } else {
+            List(content: content)
+        }
+    }
+}
+
+struct GameSelectionRow<Label: View>: View {
+    let value: GameSelection
+    let isSelectable: Bool
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        if isSelectable {
+            label()
+        } else {
+            NavigationLink(value: value, label: label)
         }
     }
 }
@@ -152,7 +302,7 @@ struct SavedGameRow: View {
 }
 
 #Preview {
-    GamesView()
+    GamesView(selection: .constant(nil))
         .environment(FriendSharing())
         .modelContainer(for: SavedGame.self, inMemory: true)
 }
