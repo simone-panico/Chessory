@@ -32,12 +32,6 @@ extension [BoardPiece] {
     }
 }
 
-extension Piece {
-    var assetName: String {
-        (color == .white ? "w" : "b") + fenCharacter.uppercased()
-    }
-}
-
 private extension Square {
     func distance(to other: Square) -> Int {
         abs(file.rawValue - other.file.rawValue) + abs(rank.rawValue - other.rank.rawValue)

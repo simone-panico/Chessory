@@ -1,18 +1,6 @@
 import ChessnutProtocol
 import ChessRules
 
-extension PieceKind {
-    var value: Int {
-        switch self {
-        case .pawn: 1
-        case .knight, .bishop: 3
-        case .rook: 5
-        case .queen: 9
-        case .king: .max
-        }
-    }
-}
-
 extension Position {
     func isSafe(_ square: Square, captured: PieceKind? = nil) -> Bool {
         guard let piece = self[square] else { return true }
@@ -48,15 +36,5 @@ extension Position {
         return state.legalMoves.filter { $0.from == square }.allSatisfy { move in
             self[move.to]?.kind != .king && !state.applying(move).position.isSafe(move.to, captured: self[move.to]?.kind)
         }
-    }
-}
-
-extension GameState {
-    func capturedSquare(by move: Move) -> Square? {
-        if position[move.to] != nil {
-            return move.to
-        }
-        guard position[move.from]?.kind == .pawn, move.to == enPassantTarget else { return nil }
-        return Square(file: move.to.file, rank: move.from.rank)
     }
 }

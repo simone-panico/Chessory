@@ -17,7 +17,7 @@ extension GameState {
             return castling.isKingside ? "O-O" : "O-O-O"
         }
 
-        let isCapture = position[move.to] != nil || (piece.kind == .pawn && move.to == enPassantTarget)
+        let isCapture = capturedSquare(by: move) != nil
         var san = ""
         if piece.kind == .pawn {
             if isCapture {

@@ -69,21 +69,3 @@ struct PlayerBar: View {
             .animation(.snappy, value: highlight)
     }
 }
-
-private extension Position {
-    func count(of piece: Piece) -> Int {
-        pieces.count { $0 == piece }
-    }
-
-    func material(of color: PieceColor) -> Int {
-        pieces.compactMap { $0 }.filter { $0.color == color && $0.kind != .king }.map(\.kind.value).reduce(0, +)
-    }
-
-    func captured(_ color: PieceColor) -> [(piece: Piece, count: Int)] {
-        [PieceKind.pawn, .knight, .bishop, .rook, .queen].compactMap { kind in
-            let piece = Piece(color: color, kind: kind)
-            let missing = Position.standard.count(of: piece) - count(of: piece)
-            return missing > 0 ? (piece, missing) : nil
-        }
-    }
-}
