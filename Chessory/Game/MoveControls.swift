@@ -1,27 +1,30 @@
 import ChessRules
 import SwiftUI
 
-struct MoveStrip: View {
-    let line: Game
-    let classifications: [MoveClassification?]
-    let reviewed: Int
-    let isReviewed: Bool
+struct MoveControls: View {
+    let plies: [Game.Ply]
     @Binding var ply: Int
+    var classifications: [MoveClassification?] = []
+    var branch: Int?
+
+    private var badgeCount: Int {
+        classifications.count { $0?.isNotable == true }
+    }
 
     var body: some View {
         HStack(spacing: 6) {
             step("Previous move", systemImage: "chevron.backward", to: ply - 1, onHold: 0)
-            chips
-            step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: line.plies.count)
+            moveStrip
+            step("Next move", systemImage: "chevron.forward", to: ply + 1, onHold: plies.count)
         }
     }
 
-    private var chips: some View {
+    private var moveStrip: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 2) {
-                    ForEach(line.plies.indices, id: \.self) { index in
-                        chip(line.plies[index], index: index)
+                    ForEach(plies.indices, id: \.self) { index in
+                        moveChip(index)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -36,13 +39,13 @@ struct MoveStrip: View {
                         .frame(width: 16)
                 }
             }
-            .onChange(of: ply, initial: true) { _, _ in
+            .onChange(of: ply, initial: true) {
                 scrollToCurrentMove(proxy)
             }
-            .onChange(of: isReviewed) { _, _ in
+            .onChange(of: badgeCount) {
                 scrollToCurrentMove(proxy)
             }
-            .onChange(of: line.plies.count) { _, _ in
+            .onChange(of: plies.count) {
                 scrollToCurrentMove(proxy)
             }
         }
@@ -54,21 +57,23 @@ struct MoveStrip: View {
         }
     }
 
-    private func chip(_ move: Game.Ply, index: Int) -> some View {
+    private func moveChip(_ index: Int) -> some View {
         let isCurrent = index + 1 == ply
+        let isExplored = branch.map { index >= $0 } ?? false
+        let classification = classifications.indices.contains(index) ? classifications[index] : nil
         let number = index.isMultiple(of: 2) ? "\(index / 2 + 1). " : ""
         return Button {
             ply = index + 1
         } label: {
             HStack(spacing: 4) {
-                if let classification = classifications[index], classification.isNotable {
+                if let classification, classification.isNotable {
                     MoveClassificationBadge(classification: classification, size: 16)
                 }
-                Text(number + move.san)
+                Text(number + plies[index].san)
                     .font(.subheadline.weight(isCurrent ? .bold : .medium))
                     .monospacedDigit()
             }
-            .foregroundStyle(index >= reviewed ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .foregroundStyle(isExplored ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(isCurrent ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
@@ -90,6 +95,6 @@ struct MoveStrip: View {
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .simultaneousGesture(LongPressGesture().onEnded { _ in ply = end })
-        .disabled(!(0...line.plies.count).contains(target) || target == ply)
+        .disabled(!(0...plies.count).contains(target) || target == ply)
     }
 }

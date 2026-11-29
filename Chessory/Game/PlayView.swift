@@ -98,7 +98,7 @@ struct PlayView: View {
     private var gameScreen: some View {
         let topSide: PieceColor = isBoardFlipped ? .white : .black
         return VStack(spacing: 0) {
-            PlayerBar(side: topSide)
+            playerBar(topSide)
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
@@ -107,10 +107,22 @@ struct PlayView: View {
                 .overlay(alignment: .bottom) {
                     notice
                 }
-            PlayerBar(side: topSide.opponent)
+            playerBar(topSide.opponent)
             Spacer(minLength: 0)
             controls
                 .padding(.bottom, 12)
+        }
+    }
+
+    private func playerBar(_ side: PieceColor) -> some View {
+        let clock = recorder.clock
+        return PlayerBar(
+            side: side,
+            players: recorder.players,
+            position: recorder.game.state.position,
+            isRunning: clock.runningSide == side
+        ) { _ in
+            clock.remaining(for: side)
         }
     }
 

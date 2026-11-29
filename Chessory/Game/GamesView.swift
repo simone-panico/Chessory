@@ -36,6 +36,9 @@ struct GamesView: View {
             .navigationDestination(for: SavedGame.self) { game in
                 GameDetailView(game: game)
             }
+            .navigationDestination(for: LiveSnapshot.self) { snapshot in
+                LiveGameView(snapshot: snapshot)
+            }
         }
     }
 
@@ -90,7 +93,7 @@ struct SavedGameRow: View {
         let players = game.players
         HStack(spacing: 10) {
             if !players.isEmpty {
-                avatars(players)
+                PlayerPairAvatars(players: players, winner: game.result.winner)
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -129,24 +132,6 @@ struct SavedGameRow: View {
             return playerName.map { "\($0) · \(game.title)" } ?? game.title
         }
         return game.title(for: sharing.me)
-    }
-
-    private func avatars(_ players: GamePlayers) -> some View {
-        let winner = game.result.winner
-        let front = winner ?? .black
-        return ZStack(alignment: .topLeading) {
-            PlayerAvatar(player: players[front.opponent], size: 28)
-                .opacity(winner == nil ? 1 : 0.5)
-                .offset(y: 10)
-            PlayerAvatar(player: players[front], size: 30, isWinner: winner != nil)
-                .background {
-                    Circle()
-                        .fill(Color(.secondarySystemGroupedBackground))
-                        .padding(-2)
-                }
-                .offset(x: 14, y: 8)
-        }
-        .frame(width: 44, height: 40, alignment: .topLeading)
     }
 }
 

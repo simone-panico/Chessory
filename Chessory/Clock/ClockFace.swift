@@ -1,4 +1,5 @@
 import ChessnutProtocol
+import ChessRules
 import SwiftUI
 
 struct ClockFace: View {
@@ -8,6 +9,7 @@ struct ClockFace: View {
     let caption: String?
     var isFlipped = false
     var player: Player?
+    var showsColor = false
     @State private var isPulsing = false
 
     private var isLowTime: Bool {
@@ -29,14 +31,9 @@ struct ClockFace: View {
             let isCompact = geometry.size.height < 240
 
             VStack(spacing: 8) {
-                if let player {
-                    VStack(spacing: 6) {
-                        PlayerAvatar(player: player, size: min(88, geometry.size.height * 0.2))
-                        Text(player.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                    }
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                if player != nil || showsColor {
+                    identity(size: min(88, geometry.size.height * 0.2))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 Text(remaining.clockText)
                     .font(.system(size: min(120, geometry.size.height * 0.36), weight: .semibold, design: .rounded))
@@ -74,6 +71,19 @@ struct ClockFace: View {
                     isPulsing = false
                 }
             }
+        }
+    }
+
+    private func identity(size: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            if let player {
+                PlayerAvatar(player: player, size: size, side: showsColor ? side : nil)
+            } else {
+                KingIcon(side: side, size: size)
+            }
+            Text(player?.name ?? side.name)
+                .font(.headline)
+                .lineLimit(1)
         }
     }
 }
