@@ -13,10 +13,6 @@ actor EngineService {
     private var isDraining = false
     private var foregroundSearches = 0
 
-    func cachedLine(at state: GameState) -> EngineLine? {
-        cache[state.fen]
-    }
-
     func evaluate(_ state: GameState) {
         guard (cache[state.fen]?.depth ?? 0) < Self.depth, !backlog.contains(state), !state.legalMoves.isEmpty else { return }
         backlog.append(state)
@@ -76,7 +72,7 @@ actor EngineService {
         guard let evaluations = try? stockfish.analyze(fen: fen, depth: Self.depth) else { return nil }
         for await evaluation in evaluations {
             guard evaluation.depth >= max(Self.minimumDepth, cache[fen]?.depth ?? 0) else { continue }
-            let line: EngineLine? = switch evaluation.rank {
+            let line: EngineLine? = switch evaluation.multiPV {
             case 1: EngineLine(evaluation, at: state)
             case 2: cache[fen]?.adding(secondLine: evaluation)
             default: nil

@@ -4,7 +4,6 @@ import Foundation
 import Observation
 import SwiftData
 
-@MainActor
 @Observable
 final class GameRecorder {
     enum PressBlock {

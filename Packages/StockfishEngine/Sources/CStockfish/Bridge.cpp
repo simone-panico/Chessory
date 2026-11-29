@@ -71,8 +71,6 @@ void sf_go_depth(SFEngine *sf, int depth) {
     sf->engine.go(limits);
 }
 
-void sf_stop(SFEngine *sf) { sf->engine.stop(); }
-
 void sf_destroy(SFEngine *sf) {
     sf->engine.stop();
     delete sf;

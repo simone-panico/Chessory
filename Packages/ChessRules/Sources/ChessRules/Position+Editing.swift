@@ -23,7 +23,7 @@ extension Position {
         self.init(pieces: pieces)
     }
 
-    public func moving(_ from: Square, to: Square) -> Position {
+    func moving(_ from: Square, to: Square) -> Position {
         var pieces = self.pieces
         pieces[to.rawValue] = pieces[from.rawValue]
         pieces[from.rawValue] = nil

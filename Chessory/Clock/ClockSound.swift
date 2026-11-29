@@ -38,7 +38,6 @@ enum ClockSound {
     }
 }
 
-@MainActor
 @Observable
 final class ClockSoundPlayer {
     @ObservationIgnored private let sounds: [String: SystemSoundID]

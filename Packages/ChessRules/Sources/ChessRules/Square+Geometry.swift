@@ -1,7 +1,7 @@
 import ChessnutProtocol
 
 extension Square {
-    public init?(algebraic: some StringProtocol) {
+    init?(algebraic: some StringProtocol) {
         guard algebraic.count == 2,
               let fileValue = algebraic.first?.asciiValue,
               let file = File(rawValue: Int(fileValue) - 97),

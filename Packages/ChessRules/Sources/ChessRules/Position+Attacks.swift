@@ -1,7 +1,7 @@
 import ChessnutProtocol
 
 extension Position {
-    public func isAttacked(_ square: Square, by attacker: PieceColor) -> Bool {
+    func isAttacked(_ square: Square, by attacker: PieceColor) -> Bool {
         let pawnRankStep = attacker == .white ? -1 : 1
         return contains(Piece(color: attacker, kind: .pawn), on: square.neighbors([(-1, pawnRankStep), (1, pawnRankStep)]))
             || contains(Piece(color: attacker, kind: .knight), on: square.neighbors(Offsets.knight))
