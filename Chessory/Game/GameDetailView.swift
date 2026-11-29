@@ -14,6 +14,7 @@ struct GameDetailView: View {
     @State private var isFlipped = false
     @State private var isReportPresented = false
     @State private var isPlayersPresented = false
+    @State private var isWide = false
 
     private var isFinished: Bool {
         game.result != .ongoing
@@ -57,6 +58,10 @@ struct GameDetailView: View {
         return [game.isImported ? "Imported" : nil, date, game.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
+    private var caption: String {
+        players.isEmpty ? subtitle : resultCaption
+    }
+
     var body: some View {
         ZStack {
             if let replay {
@@ -64,26 +69,18 @@ struct GameDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .detectsWideLayout($isWide)
         .background(Color(.secondarySystemBackground))
         .navigationTitle(game.title)
-        .navigationSubtitle(players.isEmpty ? subtitle : resultCaption)
+        .navigationSubtitle(caption)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: isWide ? .title : nil)
         .hidesTabBar()
         .background(SwipeBackDisabler())
         .toolbar {
-            if !players.isEmpty {
+            if !isWide {
                 ToolbarItem(placement: .principal) {
-                    Menu {
-                        titleMenu
-                    } label: {
-                        HStack(spacing: 6) {
-                            playersHeader
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
+                    titleButton
                 }
             }
             ToolbarItemGroup {
@@ -96,9 +93,6 @@ struct GameDetailView: View {
                     }
                 }
             }
-        }
-        .toolbarTitleMenu {
-            titleMenu
         }
         .sheet(isPresented: $isPlayersPresented) {
             GamePlayersSheet(game: game)
@@ -135,6 +129,36 @@ struct GameDetailView: View {
             }
         }
         ShareLink("Share PGN", item: game.pgn)
+    }
+
+    private var titleButton: some View {
+        Menu {
+            titleMenu
+        } label: {
+            HStack(spacing: 6) {
+                if players.isEmpty {
+                    Text(game.title)
+                        .font(.headline)
+                } else {
+                    playersHeader
+                }
+                Image(systemName: "chevron.down.circle.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var columnTitle: some View {
+        VStack(spacing: 2) {
+            titleButton
+            Text(caption)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding([.horizontal, .top])
     }
 
     private var playersHeader: some View {
@@ -182,6 +206,7 @@ struct GameDetailView: View {
                             }
                         }
                     VStack(spacing: 0) {
+                        columnTitle
                         infoPanel
                         VStack(spacing: 12) {
                             ReviewClocks(game: game, ply: gamePly, sideToMove: state.sideToMove)

@@ -57,10 +57,13 @@ struct LiveGameView: View {
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: showsColumnTitle ? .title : nil)
             .hidesTabBar()
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    header
+                if !showsColumnTitle {
+                    ToolbarItem(placement: .principal) {
+                        header
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Toggle("Best move", systemImage: "arrow.up.right", isOn: $showsBestMove)
@@ -90,6 +93,10 @@ struct LiveGameView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: viewedPly)
     }
 
+    private var showsColumnTitle: Bool {
+        isWide && !feed.snapshot.isIdle
+    }
+
     private var header: some View {
         HStack(spacing: 6) {
             if feed.isLive {
@@ -100,6 +107,17 @@ struct LiveGameView: View {
             Text(title)
                 .font(.headline)
         }
+    }
+
+    private var columnTitle: some View {
+        VStack(spacing: 2) {
+            header
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding([.horizontal, .top])
     }
 
     @ViewBuilder
@@ -137,6 +155,7 @@ struct LiveGameView: View {
                         }
                         .layoutPriority(1)
                     VStack(spacing: 0) {
+                        columnTitle
                         playerBar(topSide, position: state.position, moves: moves)
                         graph(classifications)
                             .frame(height: 120)
