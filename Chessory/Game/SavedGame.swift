@@ -108,16 +108,3 @@ final class SavedGame {
         return isTimeForfeit ? "\(name) won on time" : "\(name) won"
     }
 }
-
-private extension PGNTags {
-    var start: Date? {
-        let date = date.split(separator: ".").compactMap { Int($0) }
-        guard date.count == 3 else { return nil }
-        var components = DateComponents(year: date[0], month: date[1], day: date[2])
-        let time = (time ?? "").split(separator: ":").compactMap { Int($0) }
-        if time.count == 3 {
-            (components.hour, components.minute, components.second) = (time[0], time[1], time[2])
-        }
-        return Calendar.current.date(from: components)
-    }
-}

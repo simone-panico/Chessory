@@ -43,7 +43,7 @@ struct MatchupCard: View {
                 }
                 .fixedSize()
                 .frame(height: avatarSize)
-                if recorder.isAutomaticClock {
+                if recorder.clockSettings.isAutomatic {
                     Button("Swap colors", systemImage: "arrow.left.arrow.right", action: recorder.swapPlayers)
                         .labelStyle(.iconOnly)
                         .fontWeight(.semibold)
@@ -70,7 +70,7 @@ struct MatchupCard: View {
         PlayerSlot(player: recorder[keyPath: seat.player], size: avatarSize) {
             editing = seat
         } footer: {
-            if recorder.isAutomaticClock {
+            if recorder.clockSettings.isAutomatic {
                 Label {
                     Text(seat.side.name)
                 } icon: {

@@ -31,7 +31,7 @@ struct SettingsView: View {
                         ClockSettingsView()
                     } label: {
                         LabeledContent {
-                            Text(recorder.isAutomaticClock ? "Automatic" : "Manual")
+                            Text(recorder.clockSettings.isAutomatic ? "Automatic" : "Manual")
                         } label: {
                             Label("Clock", systemImage: "timer")
                         }
