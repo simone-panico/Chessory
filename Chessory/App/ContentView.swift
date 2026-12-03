@@ -92,7 +92,7 @@ struct ContentView: View {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
                 await sharing.refreshLiveGames()
-                try? await Task.sleep(for: .seconds(20))
+                try? await Task.sleep(for: .seconds(15))
             }
         }
         .task(id: liveKey) {
