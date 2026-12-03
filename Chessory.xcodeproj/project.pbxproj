@@ -11,10 +11,14 @@
 		235256DF3061B4F10040B94E /* ChessnutProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = 235256DE3061B4F10040B94E /* ChessnutProtocol */; };
 		23826B4030728D5500C9BD36 /* StockfishEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 23826B3F30728D5500C9BD36 /* StockfishEngine */; };
 		C0DE0000000000000000A001 /* ChessRules in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE0000000000000000A003 /* ChessRules */; };
+		000000000000000260000001 /* ChessRules in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000250000001 /* ChessRules */; };
+		000000000000000260000002 /* ChessnutProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000250000002 /* ChessnutProtocol */; };
+		000000000000000260000003 /* StockfishEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000250000003 /* StockfishEngine */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Chessory.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chessory.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000220 /* ChessoryTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChessoryTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -25,6 +29,56 @@
 			);
 			target = 000000000000000100000000 /* Chessory */;
 		};
+		000000000000000000000012 /* Exceptions for "Chessory" folder in "ChessoryTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Analysis/EngineAnalysis.swift",
+				"Analysis/EngineLine.swift",
+				"Analysis/EngineLineView.swift",
+				"Analysis/EngineService.swift",
+				"Analysis/EvalBar.swift",
+				"Analysis/EvaluationGraph.swift",
+				"Analysis/GameReview.swift",
+				"Analysis/GameReviewer.swift",
+				"Analysis/MoveClassification.swift",
+				"Analysis/MoveClassifier.swift",
+				"Analysis/OpeningBook.swift",
+				"Analysis/Openings.tsv",
+				"Analysis/PieceSafety.swift",
+				"App/SampleData.swift",
+				"App/SettingsKey.swift",
+				"Board/BoardArrow.swift",
+				"Board/BoardPiece.swift",
+				"Board/BoardView.swift",
+				"Clock/ChessClock.swift",
+				"Clock/TimeControl.swift",
+				"Components/KingIcon.swift",
+				"Extensions/Date+GameFormat.swift",
+				"Extensions/Duration+ClockText.swift",
+				"Extensions/GameResult+Outcome.swift",
+				"Extensions/PGNTags+Date.swift",
+				"Extensions/Piece+AssetName.swift",
+				"Extensions/PieceColor+Name.swift",
+				"Extensions/Position+Material.swift",
+				"Friends/FriendGame.swift",
+				"Friends/FriendSharing.swift",
+				"Game/SavedGame.swift",
+				"Live/LiveGameFeed.swift",
+				"Live/LiveSnapshot.swift",
+				"Players/Player.swift",
+				"Players/PlayerAvatar.swift",
+				"Resources/Assets.xcassets",
+				"Settings/BoardTheme.swift",
+			);
+			target = 000000000000000200000000 /* ChessoryTV */;
+		};
+		000000000000000000000211 /* Exceptions for "ChessoryTV" folder in "ChessoryTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 000000000000000200000000 /* ChessoryTV */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,8 +86,17 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				000000000000000000000011 /* Exceptions for "Chessory" folder in "Chessory" target */,
+				000000000000000000000012 /* Exceptions for "Chessory" folder in "ChessoryTV" target */,
 			);
 			path = Chessory;
+			sourceTree = "<group>";
+		};
+		000000000000000000000210 /* ChessoryTV */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				000000000000000000000211 /* Exceptions for "ChessoryTV" folder in "ChessoryTV" target */,
+			);
+			path = ChessoryTV;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -48,6 +111,14 @@
 				23826B4030728D5500C9BD36 /* StockfishEngine in Frameworks */,
 			);
 		};
+		000000000000000230000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				000000000000000260000002 /* ChessnutProtocol in Frameworks */,
+				000000000000000260000001 /* ChessRules in Frameworks */,
+				000000000000000260000003 /* StockfishEngine in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,6 +126,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000010 /* Chessory */,
+				000000000000000000000210 /* ChessoryTV */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +135,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000120 /* Chessory.app */,
+				000000000000000000000220 /* ChessoryTV.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -94,6 +167,29 @@
 			productReference = 000000000000000000000120 /* Chessory.app */;
 			productType = "com.apple.product-type.application";
 		};
+		000000000000000200000000 /* ChessoryTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000210000000 /* Build configuration list for PBXNativeTarget "ChessoryTV" */;
+			buildPhases = (
+				000000000000000220000000 /* Sources */,
+				000000000000000230000000 /* Frameworks */,
+				000000000000000240000000 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000210 /* ChessoryTV */,
+			);
+			name = ChessoryTV;
+			packageProductDependencies = (
+				000000000000000250000002 /* ChessnutProtocol */,
+				000000000000000250000001 /* ChessRules */,
+				000000000000000250000003 /* StockfishEngine */,
+			);
+			productName = ChessoryTV;
+			productReference = 000000000000000000000220 /* ChessoryTV.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -106,6 +202,9 @@
 				TargetAttributes = {
 					000000000000000100000000 = {
 						CreatedOnToolsVersion = 26.3;
+					};
+					000000000000000200000000 = {
+						CreatedOnToolsVersion = 27.1;
 					};
 				};
 			};
@@ -129,6 +228,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000100000000 /* Chessory */,
+				000000000000000200000000 /* ChessoryTV */,
 			);
 		};
 /* End PBXProject section */
@@ -139,10 +239,20 @@
 			files = (
 			);
 		};
+		000000000000000240000000 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		000000000000000120000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000220000000 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -342,6 +452,64 @@
 			};
 			name = Release;
 		};
+		000000000000000211000000 /* Debug configuration for PBXNativeTarget "ChessoryTV" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ChessoryTV/ChessoryTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = SGC6CXQ529;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChessoryTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Chessory;
+				INFOPLIST_KEY_NSGKFriendListUsageDescription = "Chessory shows the games your Game Center friends played.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.Chessory;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		000000000000000212000000 /* Release configuration for PBXNativeTarget "ChessoryTV" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ChessoryTV/ChessoryTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = SGC6CXQ529;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChessoryTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Chessory;
+				INFOPLIST_KEY_NSGKFriendListUsageDescription = "Chessory shows the games your Game Center friends played.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.simonepanico.Chessory;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -358,6 +526,14 @@
 			buildConfigurations = (
 				000000000000000111000000 /* Debug configuration for PBXNativeTarget "Chessory" */,
 				000000000000000112000000 /* Release configuration for PBXNativeTarget "Chessory" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		000000000000000210000000 /* Build configuration list for PBXNativeTarget "ChessoryTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000211000000 /* Debug configuration for PBXNativeTarget "ChessoryTV" */,
+				000000000000000212000000 /* Release configuration for PBXNativeTarget "ChessoryTV" */,
 			);
 			defaultConfigurationName = Release;
 		};
@@ -404,6 +580,20 @@
 		C0DE0000000000000000A003 /* ChessRules */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ChessRules;
+		};
+		000000000000000250000001 /* ChessRules */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChessRules;
+		};
+		000000000000000250000002 /* ChessnutProtocol */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 235256DB3061B4F10040B94E /* XCRemoteSwiftPackageReference "ChessnutKit" */;
+			productName = ChessnutProtocol;
+		};
+		000000000000000250000003 /* StockfishEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 23826AF930728A3900C9BD36 /* XCLocalSwiftPackageReference "Packages/StockfishEngine" */;
+			productName = StockfishEngine;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
