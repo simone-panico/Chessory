@@ -6,6 +6,7 @@ struct TVHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \SavedGame.date, order: .reverse) private var savedGames: [SavedGame]
     @State private var friendGames: [FriendGame] = []
+    @State private var friendsState = LoadState.loading
 
     private var myGames: [SavedGame] {
         #if targetEnvironment(simulator)
@@ -21,7 +22,12 @@ struct TVHomeView: View {
         if sharing.status == .signedOut {
             return "Sign in to Game Center to see your friends' games."
         }
-        return "Games your Game Center friends share appear here."
+        switch friendsState {
+        case .loading: return "Loading your friends' games…"
+        case .accessDenied: return "Allow Chessory to see your Game Center friends in Settings."
+        case .failed: return "Couldn't load your friends' games. Chessory tries again in a minute."
+        case .loaded: return "Games your Game Center friends share appear here."
+        }
     }
 
     var body: some View {
@@ -63,8 +69,11 @@ struct TVHomeView: View {
         }
         .task(id: RefreshKey(isActive: scenePhase == .active, status: sharing.status)) {
             guard scenePhase == .active else { return }
-            await loadFriendGames()
-            while !Task.isCancelled {
+            for tick in 0... {
+                guard !Task.isCancelled else { return }
+                if tick.isMultiple(of: 4) {
+                    await loadFriendGames()
+                }
                 await sharing.refreshLiveGames()
                 try? await Task.sleep(for: .seconds(15))
             }
@@ -80,10 +89,18 @@ struct TVHomeView: View {
         #endif
         guard sharing.status == .signedIn else {
             friendGames = []
+            friendsState = .loading
             return
         }
-        if let games = try? await sharing.friendGames() {
-            friendGames = games
+        do {
+            friendGames = try await sharing.friendGames()
+            friendsState = .loaded
+        } catch FriendSharing.FriendsError.accessDenied {
+            friendGames = []
+            friendsState = .accessDenied
+        } catch {
+            guard !Task.isCancelled else { return }
+            friendsState = .failed(error.localizedDescription)
         }
     }
 }

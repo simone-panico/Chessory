@@ -62,11 +62,13 @@
 				"Extensions/Position+Material.swift",
 				"Friends/FriendGame.swift",
 				"Friends/FriendSharing.swift",
+				"Friends/LoadState.swift",
 				"Game/SavedGame.swift",
 				"Live/LiveGameFeed.swift",
 				"Live/LiveSnapshot.swift",
 				"Players/Player.swift",
 				"Players/PlayerAvatar.swift",
+				PrivacyInfo.xcprivacy,
 				"Resources/Assets.xcassets",
 				"Settings/BoardTheme.swift",
 			);
