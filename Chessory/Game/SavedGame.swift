@@ -73,6 +73,22 @@ final class SavedGame {
         pgn = parsed.game.pgn(tags: tags, result: parsed.result, clocks: parsed.clocks)
     }
 
+    func ending(in replay: Game) -> String? {
+        if result == .ongoing { return "Unfinished" }
+        if isTimeForfeit { return "Time out" }
+        if replay.result == result {
+            return result == .draw ? "Stalemate" : "Checkmate"
+        }
+        guard !isImported else { return nil }
+        return result == .draw ? "Draw agreed" : "Resignation"
+    }
+
+    func remaining(for side: PieceColor, at ply: Int) -> Duration? {
+        let clocks = clocks
+        let index = clocks.indices.prefix(ply).last { $0.isMultiple(of: 2) == (side == .white) }
+        return index.map { clocks[$0] } ?? timeControl?.base
+    }
+
     var hasReview: Bool {
         reviewData != nil
     }

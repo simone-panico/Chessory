@@ -28,7 +28,7 @@ struct LiveGameView: View {
     private var subtitle: String {
         let snapshot = feed.snapshot
         guard !snapshot.isIdle else { return "" }
-        if feed.isOver { return ending }
+        if feed.isOver { return feed.ending }
         return ["Move \(snapshot.moveNumber)", snapshot.timeControl?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -194,7 +194,7 @@ struct LiveGameView: View {
     }
 
     private func graph(_ classifications: [MoveClassification?]) -> some View {
-        let evaluations = evaluations(in: feed.game)
+        let evaluations = analysis.evaluations(in: feed.game)
         return EvaluationGraph(
             points: evaluations,
             count: evaluations.count,
@@ -231,16 +231,6 @@ struct LiveGameView: View {
         status
             .padding(.bottom, 8)
             .animation(.snappy, value: viewedPly == nil)
-    }
-
-    private func evaluations(in game: Game) -> [Double] {
-        var last = 0.5
-        return game.positions.map { state in
-            if let points = analysis.line(at: state)?.score.expectedPoints ?? (state.legalMoves.isEmpty ? state.result.points(for: .white) : nil) {
-                last = points
-            }
-            return last
-        }
     }
 
     private func playerBar(_ side: PieceColor, position: Position, moves: [GameReview.Move?]) -> some View {
@@ -287,28 +277,5 @@ struct LiveGameView: View {
                 .padding(.vertical, 10)
                 .glassEffect()
         }
-    }
-
-    private var ending: String {
-        let snapshot = feed.snapshot
-        let players = snapshot.players
-        guard let winner = snapshot.result.winner else {
-            guard snapshot.result == .draw else { return "Game ended" }
-            return feed.game.result == .draw ? "Stalemate" : "Draw agreed"
-        }
-        let name = players.name(of: winner)
-        if feed.game.result == snapshot.result {
-            return "Checkmate, \(name) wins"
-        }
-        if snapshot.timeControl != nil, snapshot.remaining(for: winner.opponent, at: snapshot.updatedAt) == .zero {
-            return "\(name) wins on time"
-        }
-        return "\(players.name(of: winner.opponent)) resigned, \(name) wins"
-    }
-}
-
-private extension Game {
-    var positions: [GameState] {
-        [start] + plies.map(\.state)
     }
 }

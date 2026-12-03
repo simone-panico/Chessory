@@ -62,10 +62,12 @@ struct EvaluationGraph: View {
                 .allowsHitTesting(false)
             }
             .contentShape(.rect)
+            #if os(iOS)
             .onTapGesture { location in
                 select(at: location.x, width: proxy.size.width)
             }
             .gesture(ScrubGesture { scrubLocation = $0 })
+            #endif
             .onChange(of: scrubLocation) { _, location in
                 if let location {
                     select(at: location.x, width: proxy.size.width)
@@ -96,6 +98,7 @@ struct EvaluationGraph: View {
     }
 }
 
+#if os(iOS)
 private struct ScrubGesture: UIGestureRecognizerRepresentable {
     let onChange: (CGPoint?) -> Void
 
@@ -114,3 +117,4 @@ private struct ScrubGesture: UIGestureRecognizerRepresentable {
         }
     }
 }
+#endif

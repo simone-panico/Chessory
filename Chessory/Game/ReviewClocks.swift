@@ -79,8 +79,6 @@ struct ReviewClocks: View {
     }
 
     private func remaining(for side: PieceColor) -> Duration? {
-        let clocks = game.clocks
-        let index = clocks.indices.prefix(ply).last { $0.isMultiple(of: 2) == (side == .white) }
-        return index.map { clocks[$0] } ?? game.timeControl?.base
+        game.remaining(for: side, at: ply)
     }
 }

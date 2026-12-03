@@ -1,4 +1,4 @@
-import ChessnutKit
+import ChessnutProtocol
 
 struct BoardPiece: Identifiable, Equatable {
     let id: Int

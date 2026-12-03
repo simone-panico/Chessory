@@ -1,3 +1,4 @@
+import ChessnutProtocol
 import ChessRules
 import CloudKit
 import Foundation
@@ -27,6 +28,22 @@ final class LiveGameFeed {
 
     var isLive: Bool {
         !snapshot.isIdle && !isOver && !isStale
+    }
+
+    var ending: String {
+        let players = snapshot.players
+        guard let winner = snapshot.result.winner else {
+            guard snapshot.result == .draw else { return "Game ended" }
+            return game.result == .draw ? "Stalemate" : "Draw agreed"
+        }
+        let name = players.name(of: winner)
+        if game.result == snapshot.result {
+            return "Checkmate, \(name) wins"
+        }
+        if snapshot.timeControl != nil, snapshot.remaining(for: winner.opponent, at: snapshot.updatedAt) == .zero {
+            return "\(name) wins on time"
+        }
+        return "\(players.name(of: winner.opponent)) resigned, \(name) wins"
     }
 
     private var database: CKDatabase {
