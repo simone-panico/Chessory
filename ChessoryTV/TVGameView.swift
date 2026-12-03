@@ -25,10 +25,6 @@ struct TVGameView: View {
         _ply = State(initialValue: replay.plies.count)
     }
 
-    private var title: String {
-        players.isEmpty ? game.title : "\(players.name(of: .white)) vs \(players.name(of: .black))"
-    }
-
     private var caption: String {
         [
             game.result == .ongoing ? nil : game.result.score,
@@ -62,15 +58,21 @@ struct TVGameView: View {
             score: line?.score,
             isFlipped: isFlipped
         ) {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 20) {
                 header
                 playerRow(topSide, state: state, moves: moves)
-                EvaluationGraph(points: evaluations, count: evaluations.count, classifications: classifications, marker: ply, cornerRadius: 20)
-                    .frame(maxHeight: .infinity)
-                TVMovePanel(moves: replay.sanMoves, ply: ply, classification: classification, engineLine: line, state: state)
+                TVAnalysisCard(
+                    moves: replay.sanMoves,
+                    ply: ply,
+                    classification: classification,
+                    engineLine: line,
+                    state: state,
+                    evaluations: evaluations,
+                    classifications: classifications
+                )
                 TVMoveStrip(moves: replay.sanMoves, classifications: classifications, ply: $ply)
-                controls
                 playerRow(topSide.opponent, state: state, moves: moves)
+                controls
             }
         }
         .onPlayPauseCommand(perform: togglePlayback)
@@ -97,18 +99,15 @@ struct TVGameView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.title3.bold())
+        VStack(alignment: .leading, spacing: 4) {
             Text(caption)
-                .font(.callout)
                 .foregroundStyle(.secondary)
             if let opening {
                 Text(opening)
-                    .font(.callout)
                     .foregroundStyle(.tertiary)
             }
         }
+        .font(.callout)
         .lineLimit(1)
     }
 

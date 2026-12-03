@@ -97,19 +97,17 @@ struct TVPlayerRow: View {
             } else {
                 KingIcon(side: side, size: 64)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
                     Text(players.name(of: side))
                         .font(.headline)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     if let accuracy {
                         Label(accuracy.formatted(GameReview.accuracyFormat), systemImage: "scope")
-                            .font(.caption.weight(.semibold))
+                            .font(.subheadline.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 4)
-                            .background(.fill.tertiary, in: .capsule)
                             .fixedSize()
                             .contentTransition(.numericText(value: accuracy))
                             .animation(.snappy, value: accuracy)
@@ -117,18 +115,21 @@ struct TVPlayerRow: View {
                 }
                 material
             }
-            Spacer(minLength: 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let remaining {
                 TimelineView(.animation(minimumInterval: 0.1, paused: !isRunning)) { context in
                     clock(remaining(context.date))
                 }
             }
         }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 18)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 24))
     }
 
     private var material: some View {
         let advantage = position.material(of: side) - position.material(of: side.opponent)
-        return HStack(spacing: 6) {
+        return HStack(spacing: 10) {
             ForEach(position.captured(side.opponent), id: \.piece) { group in
                 HStack(spacing: -14) {
                     ForEach(0..<group.count, id: \.self) { _ in
@@ -140,11 +141,11 @@ struct TVPlayerRow: View {
             }
             if advantage > 0 {
                 Text("+\(advantage)")
-                    .font(.caption.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(height: 28)
+        .frame(height: 30)
     }
 
     private func clock(_ remaining: Duration) -> some View {
@@ -167,12 +168,14 @@ struct TVPlayerRow: View {
     }
 }
 
-struct TVMovePanel: View {
+struct TVAnalysisCard: View {
     let moves: [String]
     let ply: Int
     let classification: MoveClassification?
     let engineLine: EngineLine?
     let state: GameState
+    let evaluations: [Double]
+    let classifications: [MoveClassification?]
 
     private var title: Text {
         guard ply > 0 else { return Text("Starting position") }
@@ -182,7 +185,7 @@ struct TVMovePanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
                 if let classification {
                     MoveClassificationBadge(classification: classification, size: 44)
@@ -190,10 +193,42 @@ struct TVMovePanel: View {
                 title
                     .font(.headline)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(height: 48)
-            EngineLineView(line: engineLine, state: state)
+            bestLine
+            EvaluationGraph(points: evaluations, count: evaluations.count, classifications: classifications, marker: ply, cornerRadius: 16)
+                .frame(maxHeight: .infinity)
         }
+        .padding(28)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 28))
+    }
+
+    private var bestLine: some View {
+        HStack(spacing: 12) {
+            if let engineLine {
+                Text(engineLine.plies[0].san)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(Color.arrow, in: .capsule)
+                Text(engineLine.plies.dropFirst().prefix(4).map(\.san).joined(separator: " "))
+                    .foregroundStyle(.secondary)
+            } else if state.isCheckmate {
+                Text("Checkmate")
+            } else if state.isStalemate {
+                Text("Stalemate")
+            } else {
+                ProgressView()
+                Text("Analyzing")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.subheadline)
+        .monospacedDigit()
+        .lineLimit(1)
+        .frame(height: 44)
     }
 }
 
@@ -202,6 +237,8 @@ struct TVMoveStrip: View {
     let classifications: [MoveClassification?]
     @Binding var ply: Int
     @FocusState private var focusedPly: Int?
+
+    private static let fade: CGFloat = 40
 
     static func label(of san: String, at ply: Int) -> String {
         ply.isMultiple(of: 2) ? "\(ply / 2)… \(san)" : "\((ply + 1) / 2). \(san)"
@@ -221,10 +258,12 @@ struct TVMoveStrip: View {
                         .id(index)
                     }
                 }
-                .padding(.vertical, 24)
-                .padding(.horizontal, 12)
+                .padding(.vertical, 20)
+                .padding(.horizontal, Self.fade)
             }
             .defaultScrollAnchor(.trailing)
+            .mask(edgeFade)
+            .padding(.horizontal, -Self.fade)
             .focusSection()
             .defaultFocus($focusedPly, ply, priority: .userInitiated)
             .onChange(of: focusedPly) { _, focused in
@@ -243,10 +282,20 @@ struct TVMoveStrip: View {
         }
     }
 
+    private var edgeFade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Self.fade)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Self.fade)
+        }
+    }
+
     private func chip(_ index: Int) -> some View {
         let classification = index > 0 && classifications.indices.contains(index - 1) ? classifications[index - 1] : nil
         return HStack(spacing: 10) {
-            if let classification, classification.isNotable {
+            if let classification, classification.isNotable, classification != .book {
                 MoveClassificationBadge(classification: classification, size: 30)
             }
             Text(index == 0 ? "Start" : index.isMultiple(of: 2) ? moves[index - 1] : Self.label(of: moves[index - 1], at: index))

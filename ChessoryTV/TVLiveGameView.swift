@@ -88,34 +88,37 @@ struct TVLiveGameView: View {
                 score: line?.score,
                 isFlipped: isFlipped
             ) {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 20) {
                     header
                     playerRow(topSide, position: state.position, moves: moves)
-                    EvaluationGraph(points: evaluations, count: evaluations.count, classifications: classifications, marker: currentPly, cornerRadius: 20)
-                        .frame(maxHeight: .infinity)
-                    TVMovePanel(moves: sanMoves, ply: currentPly, classification: classification, engineLine: line, state: state)
+                    TVAnalysisCard(
+                        moves: sanMoves,
+                        ply: currentPly,
+                        classification: classification,
+                        engineLine: line,
+                        state: state,
+                        evaluations: evaluations,
+                        classifications: classifications
+                    )
                     TVMoveStrip(moves: sanMoves, classifications: classifications, ply: plySelection)
-                    controls
                     playerRow(topSide.opponent, position: state.position, moves: moves)
+                    controls
                 }
             }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 16) {
-                if feed.isLive {
-                    TVLiveBadge()
-                }
-                Text(feed.snapshot.title)
-                    .font(.title3.bold())
+        HStack(spacing: 16) {
+            if feed.isLive {
+                TVLiveBadge()
             }
             Text(caption)
                 .font(.callout)
                 .foregroundStyle(feed.isStale && !feed.isOver ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .lineLimit(1)
         }
-        .lineLimit(1)
+        .frame(height: 48)
     }
 
     private var controls: some View {
