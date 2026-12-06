@@ -46,7 +46,7 @@ struct PlayView: View {
             .sheet(isPresented: $isShowingBoardSheet) {
                 BoardSheet()
             }
-            .fullScreenCover(isPresented: $isShowingClock) {
+            .fullScreenCover(isPresented: $isShowingClock, onDismiss: recorder.discardIfUnplayed) {
                 FullScreenClockView()
             }
             .onChange(of: session.isConnected) { _, isConnected in
@@ -238,10 +238,11 @@ struct PlayView: View {
     }
 
     private func start() {
-        recorder.reset()
         if recorder.isBoardMissing {
+            recorder.reset()
             session.connect()
         } else {
+            recorder.start()
             isShowingClock = true
         }
     }
