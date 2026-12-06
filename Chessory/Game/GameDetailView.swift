@@ -38,14 +38,7 @@ struct GameDetailView: View {
     }
 
     private var ending: String? {
-        if game.result == .ongoing { return "Unfinished" }
-        if game.isTimeForfeit { return "Time out" }
-        guard let replay else { return nil }
-        if replay.result == game.result {
-            return game.result == .draw ? "Stalemate" : "Checkmate"
-        }
-        guard !game.isImported else { return nil }
-        return game.result == .draw ? "Draw agreed" : "Resignation"
+        replay.flatMap(game.ending(in:))
     }
 
     private var resultCaption: String {

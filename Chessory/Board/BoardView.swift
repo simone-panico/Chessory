@@ -1,5 +1,5 @@
 import ChessRules
-import ChessnutKit
+import ChessnutProtocol
 import SwiftUI
 
 struct BoardView: View {
@@ -136,7 +136,9 @@ struct BoardView: View {
                 Self.spin
             }
             .contentShape(.rect)
+            #if os(iOS)
             .gesture(dragGesture(size: size).exclusively(before: tapGesture(size: size)), isEnabled: onMove != nil)
+            #endif
         }
         .aspectRatio(1, contentMode: .fit)
         .layoutPriority(1)
@@ -157,6 +159,7 @@ struct BoardView: View {
         }
     }
 
+    #if os(iOS)
     private func tapGesture(size: CGFloat) -> some Gesture {
         SpatialTapGesture().onEnded { value in
             guard let square = square(at: value.location, size: size) else { return }
@@ -194,6 +197,7 @@ struct BoardView: View {
                 play(candidates)
             }
     }
+    #endif
 
     private func play(_ candidates: [Move]) {
         guard !candidates.isEmpty else { return }
