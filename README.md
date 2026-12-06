@@ -2,6 +2,13 @@
 
 Chessory turns a Chessnut electronic chessboard into a complete companion for over the board chess on iPhone and iPad. Play on a real board with a smart chess clock, keep every game, review it with Stockfish and follow your friends' games live.
 
+<p align="center">
+  <img src="AppStoreScreenshots/iPhone%206.9%20inch/02%20Play%20on%20a%20real%20board.png" width="200" alt="Play on a real board">
+  <img src="AppStoreScreenshots/iPhone%206.9%20inch/01%20Every%20move%2C%20rated.png" width="200" alt="Every move, rated">
+  <img src="AppStoreScreenshots/iPhone%206.9%20inch/03%20See%20how%20you%20played.png" width="200" alt="See how you played">
+  <img src="AppStoreScreenshots/iPhone%206.9%20inch/04%20Watch%20friends%20play%20live.png" width="200" alt="Watch friends play live">
+</p>
+
 ## Features
 
 * **Play on a real board.** Chessory connects to your Chessnut board over Bluetooth and records every move as you play. The clock only switches when the board matches the game, so no move gets lost.
