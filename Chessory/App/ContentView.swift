@@ -32,6 +32,7 @@ struct ContentView: View {
         LiveKey(
             playerID: sharing.status == .signedIn ? sharing.me?.id : nil,
             isEnabled: sharesLiveGames,
+            isStarted: recorder.isStarted,
             moves: recorder.sanMoves,
             phase: recorder.clock.phase,
             result: recorder.result,
@@ -145,6 +146,7 @@ private struct LiveRefreshKey: Equatable {
 private struct LiveKey: Equatable {
     let playerID: String?
     let isEnabled: Bool
+    let isStarted: Bool
     let moves: [String]
     let phase: ChessClock.Phase
     let result: GameResult

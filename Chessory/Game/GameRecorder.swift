@@ -37,6 +37,7 @@ final class GameRecorder {
     var bottomPlayer: Player?
     private(set) var boardPosition: Position?
     private(set) var lastGameID: UUID?
+    private(set) var isStarted = false
     @ObservationIgnored private var id = UUID()
     @ObservationIgnored private var isSaved = false
     @ObservationIgnored private var pendingSwitch: PendingSwitch?
@@ -112,7 +113,7 @@ final class GameRecorder {
             gameID: id,
             moves: sanMoves,
             players: players,
-            timeControl: isTimed ? clock.timeControl : nil,
+            timeControl: isTimed || isStarted ? clock.timeControl : nil,
             white: clock.remaining(for: .white),
             black: clock.remaining(for: .black),
             running: clock.runningSide,
@@ -289,6 +290,17 @@ final class GameRecorder {
         reset()
     }
 
+    func start() {
+        reset()
+        isStarted = true
+    }
+
+    func discardIfUnplayed() {
+        if isEmpty {
+            isStarted = false
+        }
+    }
+
     func swapPlayers() {
         (topPlayer, bottomPlayer) = (bottomPlayer, topPlayer)
     }
@@ -308,5 +320,6 @@ final class GameRecorder {
         tags.stamp(.now)
         id = UUID()
         isSaved = false
+        isStarted = false
     }
 }
